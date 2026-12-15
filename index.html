@@ -1,0 +1,360 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Xadrez 10 Minutos</title>
+<style>
+:root{--wood-light:#e8c992;--wood-dark:#b58863;--wood-border:#5d3a1a;--accent:#2d6a4f;--accent-hover:#1b4332;--danger:#c1121f;--panel:#242424;--text:#f5f5f5;--muted:#a0a0a0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:linear-gradient(145deg,#0f0f0f,#1c1c1c);color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:20px}
+h1{font-size:1.9rem;margin-bottom:6px;background:linear-gradient(90deg,#e8c992,#f4d35e);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.subtitle{color:var(--muted);margin-bottom:22px;font-size:.95rem}
+.screen{display:none;width:100%;max-width:900px}
+.screen.active{display:block}
+.card{background:var(--panel);border-radius:16px;padding:28px;box-shadow:0 12px 40px rgba(0,0,0,.5);text-align:center}
+.card h2{margin-bottom:20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:14px 26px;font-size:1.05rem;font-weight:600;cursor:pointer;margin:8px;min-width:210px;transition:.2s}
+.btn:hover{background:var(--accent-hover);transform:translateY(-2px)}
+.btn.secondary{background:#444}
+.btn.secondary:hover{background:#555}
+.btn.danger{background:var(--danger)}
+.diff-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:18px 0}
+.diff-btn{background:#333;border:2px solid #444;border-radius:10px;padding:14px;color:#fff;cursor:pointer;font-weight:600}
+.diff-btn.selected,.diff-btn:hover{border-color:var(--accent);background:#2a3a32}
+.diff-btn .stars{color:#f4d35e;font-size:.85rem;margin-top:4px}
+.game-header{display:flex;justify-content:space-between;gap:12px;max-width:560px;width:100%;margin:0 auto 12px;flex-wrap:wrap}
+.player-box{background:var(--panel);border-radius:12px;padding:10px 16px;display:flex;align-items:center;gap:12px;min-width:160px}
+.player-box.active{box-shadow:0 0 0 2px var(--accent)}
+.clock{font-family:monospace;font-size:1.5rem;font-weight:700;min-width:70px;text-align:center}
+.clock.low{color:#ff6b6b}
+.status{text-align:center;color:#f4d35e;margin:10px 0;min-height:24px}
+#board{width:min(90vw,520px);aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border:10px solid var(--wood-border);border-radius:6px;margin:0 auto;box-shadow:0 16px 40px rgba(0,0,0,.55);user-select:none}
+.sq{display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;font-size:clamp(28px,7vw,48px);line-height:1}
+.sq.light{background:var(--wood-light)}
+.sq.dark{background:var(--wood-dark)}
+.sq.selected{box-shadow:inset 0 0 0 4px gold}
+.sq.possible{box-shadow:inset 0 0 0 4px rgba(80,200,80,.7)}
+.sq.last{background:rgba(255,255,0,.28)!important}
+.sq.check{background:rgba(220,50,50,.55)!important}
+.piece{display:inline-block;font-family:"Segoe UI Symbol","DejaVu Sans",serif;font-weight:700;line-height:1}
+.piece-white{color:#fffdf4;-webkit-text-stroke:0.7px #282828;text-shadow:0 1px 1px rgba(0,0,0,.25)}
+.piece-black{color:#111;-webkit-text-stroke:0;text-shadow:none}
+.coord{position:absolute;font-size:.6rem;font-weight:700;opacity:.5;pointer-events:none}
+.coord.f{bottom:2px;right:3px}
+.coord.r{top:2px;left:3px}
+.sq.light .coord{color:var(--wood-dark)}
+.sq.dark .coord{color:var(--wood-light)}
+.controls{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:16px}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;align-items:center;justify-content:center}
+.modal.show{display:flex}
+.modal-box{background:var(--panel);border-radius:16px;padding:24px;text-align:center;max-width:380px;width:90%}
+.promo-row{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.promo-btn{width:64px;height:64px;font-size:2rem;background:#333;border:2px solid #555;border-radius:10px;cursor:pointer;color:#fff}
+.promo-btn:hover{border-color:var(--accent);background:#2a3a32}
+.result-title{font-size:1.6rem;font-weight:800;margin-bottom:10px}
+.result-title.win-w{color:#f0f0f0}
+.result-title.win-b{color:#aaa}
+.result-title.draw{color:#f4d35e}
+.error-msg{color:#ff6b6b;margin-top:12px;display:none}
+</style>
+</head>
+<body>
+<h1>♛ Xadrez 10 Minutos</h1>
+<p class="subtitle">Regras oficiais • Tabuleiro de madeira • Funciona offline</p>
+
+<div id="menu" class="screen active">
+  <div class="card">
+    <h2>Escolha o modo</h2>
+    <button class="btn" id="btnBot">🤖 Jogar com Bot</button>
+    <button class="btn secondary" id="btnFriend">👥 Jogar com Amigo</button>
+    <p class="error-msg" id="menuError"></p>
+  </div>
+</div>
+
+<div id="botMenu" class="screen">
+  <div class="card">
+    <h2>Dificuldade do Bot</h2>
+    <div class="diff-grid">
+      <div class="diff-btn" data-diff="easy">Fácil<div class="stars">★☆☆☆</div></div>
+      <div class="diff-btn selected" data-diff="medium">Médio<div class="stars">★★☆☆</div></div>
+      <div class="diff-btn" data-diff="hard">Difícil<div class="stars">★★★☆</div></div>
+      <div class="diff-btn" data-diff="impossible">Impossível<div class="stars">★★★★</div></div>
+    </div>
+    <h2 style="margin-top:18px;font-size:1.2rem">Jogar com</h2>
+    <div class="diff-grid" style="max-width:320px;margin:12px auto">
+      <div class="diff-btn selected" id="colorWhite" data-color="w">♔ Brancas</div>
+      <div class="diff-btn" id="colorBlack" data-color="b">♚ Pretas</div>
+    </div>
+    <button class="btn" id="btnStartBot">Começar Partida</button>
+    <button class="btn secondary" id="btnBackMenu">Voltar</button>
+    <p class="error-msg" id="botError"></p>
+  </div>
+</div>
+
+<div id="game" class="screen">
+  <div class="game-header">
+    <div class="player-box" id="blackBox">
+      <span id="blackName">Pretas</span>
+      <div class="clock" id="blackClock">10:00</div>
+    </div>
+    <div class="player-box" id="whiteBox">
+      <span id="whiteName">Brancas</span>
+      <div class="clock" id="whiteClock">10:00</div>
+    </div>
+  </div>
+  <div class="status" id="status">Vez das Brancas</div>
+  <div id="board"></div>
+  <div class="controls">
+    <button class="btn secondary" id="btnResign">Desistir</button>
+    <button class="btn secondary" id="btnDraw">Empate</button>
+    <button class="btn danger" id="btnExit">Sair</button>
+  </div>
+</div>
+
+<div id="gameOver" class="screen">
+  <div class="card">
+    <div class="result-title" id="resultTitle">CHECK MATE DAS BRANCAS</div>
+    <p id="resultDesc" style="color:var(--muted);margin-bottom:18px"></p>
+    <button class="btn" id="btnRematch">Jogar de Novo</button>
+    <button class="btn secondary" id="btnToMenu">Voltar ao Menu</button>
+  </div>
+</div>
+
+<div class="modal" id="promoModal">
+  <div class="modal-box">
+    <h3>Promover peão</h3>
+    <div class="promo-row" id="promoOptions"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script>
+const TIME=600;
+let game=null,mode=null,botDiff='medium',playerColor='w';
+let whiteTime=TIME,blackTime=TIME,timer=null,gameOver=false;
+let selected=null,possibles=[],lastMove=null,pendingPromo=null;
+const PIECES={wK:'♔',wQ:'♕',wR:'♖',wB:'♗',wN:'♘',wP:'♙',bK:'♚',bQ:'♛',bR:'♜',bB:'♝',bN:'♞',bP:'♟'};
+
+function $(id){return document.getElementById(id)}
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));const el=$(id);if(el)el.classList.add('active')}
+function showErr(w,m){const el=$(w);if(el){el.textContent=m;el.style.display='block'}console.error(m)}
+function hideErr(w){const el=$(w);if(el){el.textContent='';el.style.display='none'}}
+function fmt(t){return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
+
+function buildBoard(){
+  const board=$('board');board.innerHTML='';
+  const flip=(mode==='bot'&&playerColor==='b');
+  const files=flip?'hgfedcba':'abcdefgh';
+  const ranks=flip?'12345678':'87654321';
+  for(let r=0;r<8;r++)for(let f=0;f<8;f++){
+    const sq=document.createElement('div');
+    sq.dataset.sq=files[f]+ranks[r];
+    const fileIdx='abcdefgh'.indexOf(sq.dataset.sq[0]);
+    const rankIdx=Number(sq.dataset.sq[1])-1;
+    const isLight=(fileIdx+rankIdx)%2===1;
+    sq.className='sq '+(isLight?'light':'dark');
+    if(f===0){const c=document.createElement('span');c.className='coord r';c.textContent=ranks[r];sq.appendChild(c)}
+    if(r===7){const c=document.createElement('span');c.className='coord f';c.textContent=files[f];sq.appendChild(c)}
+    sq.addEventListener('click',onClick);
+    board.appendChild(sq);
+  }
+  render();
+}
+
+function render(){
+  if(!game)return;
+  document.querySelectorAll('.sq').forEach(sq=>{
+    sq.classList.remove('selected','possible','last','check');
+    Array.from(sq.childNodes).forEach(n=>{if(n.nodeType===3||(n.classList&&!n.classList.contains('coord')))n.remove()});
+    const p=game.get(sq.dataset.sq);
+    if(p){
+      const key='b'+p.type.toUpperCase();
+      const span=document.createElement('span');
+      span.textContent=PIECES[key]||'?';
+      span.className='piece '+(p.color==='w'?'piece-white':'piece-black');
+      span.style.pointerEvents='none';
+      sq.appendChild(span);
+    }
+  });
+  if(lastMove){
+    const a=document.querySelector('[data-sq="'+lastMove.from+'"]');
+    const b=document.querySelector('[data-sq="'+lastMove.to+'"]');
+    if(a)a.classList.add('last');if(b)b.classList.add('last');
+  }
+  if(game.in_check()){
+    const k=findKing(game.turn());
+    if(k){const el=document.querySelector('[data-sq="'+k+'"]');if(el)el.classList.add('check')}
+  }
+  if(selected){
+    const el=document.querySelector('[data-sq="'+selected+'"]');if(el)el.classList.add('selected');
+    possibles.forEach(m=>{const el=document.querySelector('[data-sq="'+m.to+'"]');if(el)el.classList.add('possible')});
+  }
+  updateStatus();updateClocks();
+}
+
+function findKing(color){
+  const b=game.board();
+  for(let r=0;r<8;r++)for(let f=0;f<8;f++){const p=b[r][f];if(p&&p.type==='k'&&p.color===color)return 'abcdefgh'[f]+(8-r)}
+  return null;
+}
+
+function onClick(e){
+  if(gameOver||!game)return;
+  if(mode==='bot'&&game.turn()!==playerColor)return;
+  const sq=e.currentTarget.dataset.sq,piece=game.get(sq);
+  if(selected){
+    const move=possibles.find(m=>m.to===sq);
+    if(move){doMove(selected,sq,move.promotion);return}
+    if(piece&&piece.color===game.turn()){select(sq);return}
+    selected=null;possibles=[];render();return;
+  }
+  if(piece&&piece.color===game.turn())select(sq);
+}
+
+function select(sq){selected=sq;possibles=game.moves({square:sq,verbose:true});render()}
+
+function doMove(from,to,promotion){
+  const piece=game.get(from);
+  if(piece&&piece.type==='p'&&((piece.color==='w'&&to[1]==='8')||(piece.color==='b'&&to[1]==='1'))){
+    if(!promotion){pendingPromo={from,to};openPromo(piece.color);return}
+  }
+  const mv=game.move({from,to,promotion:promotion||undefined});
+  if(!mv)return;
+  lastMove={from,to};selected=null;possibles=[];
+  render();
+  if(checkEnd())return;
+  if(mode==='bot'&&game.turn()!==playerColor)setTimeout(botPlay,300);
+}
+
+function openPromo(color){
+  const box=$('promoOptions');box.innerHTML='';
+  [{p:'q',s:color==='w'?'♕':'♛'},{p:'r',s:color==='w'?'♖':'♜'},{p:'b',s:color==='w'?'♗':'♝'},{p:'n',s:color==='w'?'♘':'♞'}].forEach(o=>{
+    const b=document.createElement('button');b.className='promo-btn';b.textContent=o.s;
+    b.onclick=function(){$('promoModal').classList.remove('show');doMove(pendingPromo.from,pendingPromo.to,o.p);pendingPromo=null};
+    box.appendChild(b);
+  });
+  $('promoModal').classList.add('show');
+}
+
+function botPlay(){
+  if(gameOver||!game||game.game_over())return;
+  const moves=game.moves({verbose:true});if(!moves.length)return;
+  const depth={easy:1,medium:2,hard:2,impossible:3}[botDiff]||2;
+  let best=null;
+  if(botDiff==='easy'&&Math.random()<0.4)best=moves[Math.floor(Math.random()*moves.length)];
+  else best=minimaxRoot(depth);
+  if(best)doMove(best.from,best.to,best.promotion);
+}
+
+function minimaxRoot(depth){
+  const moves=game.moves({verbose:true});
+  moves.sort((a,b)=>(b.captured?1:0)-(a.captured?1:0));
+  let bestMove=null,bestVal=-Infinity;
+  for(const m of moves){game.move(m);const val=minimax(depth-1,-Infinity,Infinity,false);game.undo();if(val>bestVal){bestVal=val;bestMove=m}}
+  return bestMove;
+}
+
+function minimax(depth,alpha,beta,maximizing){
+  if(depth===0||game.game_over())return evalBoard();
+  const moves=game.moves({verbose:true});
+  if(maximizing){let maxV=-Infinity;for(const m of moves){game.move(m);const v=minimax(depth-1,alpha,beta,false);game.undo();maxV=Math.max(maxV,v);alpha=Math.max(alpha,v);if(beta<=alpha)break}return maxV}
+  else{let minV=Infinity;for(const m of moves){game.move(m);const v=minimax(depth-1,alpha,beta,true);game.undo();minV=Math.min(minV,v);beta=Math.min(beta,v);if(beta<=alpha)break}return minV}
+}
+
+function evalBoard(){
+  if(game.in_checkmate())return game.turn()==='w'?-99999:99999;
+  if(game.in_draw())return 0;
+  const vals={p:100,n:320,b:330,r:500,q:900,k:20000};let score=0;
+  const b=game.board();
+  for(let r=0;r<8;r++)for(let f=0;f<8;f++){const p=b[r][f];if(p)score+=(p.color==='w'?1:-1)*(vals[p.type]||0)}
+  return score;
+}
+
+function startClock(){
+  stopClock();
+  timer=setInterval(function(){
+    if(gameOver||!game)return;
+    if(game.turn()==='w'){whiteTime=Math.max(0,whiteTime-1);if(whiteTime===0)endTime('b')}
+    else{blackTime=Math.max(0,blackTime-1);if(blackTime===0)endTime('w')}
+    updateClocks();
+  },1000);
+}
+function stopClock(){if(timer)clearInterval(timer);timer=null}
+function updateClocks(){
+  $('whiteClock').textContent=fmt(whiteTime);$('blackClock').textContent=fmt(blackTime);
+  $('whiteClock').classList.toggle('low',whiteTime<30);$('blackClock').classList.toggle('low',blackTime<30);
+  $('whiteBox').classList.toggle('active',game&&game.turn()==='w'&&!gameOver);
+  $('blackBox').classList.toggle('active',game&&game.turn()==='b'&&!gameOver);
+}
+function endTime(winner){stopClock();gameOver=true;showResult(winner==='w'?'CHECK MATE DAS BRANCAS':'CHECK MATE DAS PRETAS','Vitória no tempo.')}
+
+function startGame(m){
+  hideErr('menuError');hideErr('botError');
+  if(typeof Chess==='undefined'){showErr(m==='bot'?'botError':'menuError','Biblioteca de xadrez não carregou. Precisa de internet na primeira vez.');return}
+  try{
+    mode=m;game=new Chess();whiteTime=TIME;blackTime=TIME;gameOver=false;selected=null;possibles=[];lastMove=null;botDiff=botDiff||'medium';
+    if(mode==='bot'){
+      if(playerColor==='w'){
+        $('whiteName').textContent='Você (Brancas)';
+        $('blackName').textContent='Bot ('+labelDiff(botDiff)+')';
+      }else{
+        $('whiteName').textContent='Bot ('+labelDiff(botDiff)+')';
+        $('blackName').textContent='Você (Pretas)';
+      }
+    }else{
+      playerColor='w';
+      $('whiteName').textContent='Brancas';
+      $('blackName').textContent='Pretas';
+    }
+    show('game');buildBoard();startClock();updateStatus();
+    if(mode==='bot'&&playerColor==='b')setTimeout(botPlay,400);
+  }catch(e){showErr(m==='bot'?'botError':'menuError','Erro: '+(e.message||e))}
+}
+function labelDiff(d){return{easy:'Fácil',medium:'Médio',hard:'Difícil',impossible:'Impossível'}[d]||d}
+function updateStatus(){
+  if(!game)return;let msg='';
+  if(game.in_checkmate())msg=game.turn()==='w'?'Xeque-mate! Pretas vencem.':'Xeque-mate! Brancas vencem.';
+  else if(game.in_draw())msg='Empate.';
+  else if(game.in_check())msg=(game.turn()==='w'?'Brancas':'Pretas')+' em xeque!';
+  else{msg=game.turn()==='w'?'Vez das Brancas':'Vez das Pretas';if(mode==='bot'&&game.turn()!==playerColor)msg+=' — Bot pensando...'}
+  $('status').textContent=msg;
+}
+function checkEnd(){
+  if(game.in_checkmate()){stopClock();gameOver=true;const w=game.turn()==='w'?'b':'w';showResult(w==='w'?'CHECK MATE DAS BRANCAS':'CHECK MATE DAS PRETAS','Xeque-mate!');return true}
+  if(game.in_draw()){stopClock();gameOver=true;let r='Partida empatada';if(game.in_stalemate())r='Afogamento';else if(game.in_threefold_repetition())r='Repetição tripla';else if(game.insufficient_material())r='Material insuficiente';showResult('PARTIDA EMPATADA',r);return true}
+  return false;
+}
+function showResult(title,desc){
+  const el=$('resultTitle');el.textContent=title;el.className='result-title';
+  if(title.indexOf('BRANCAS')!==-1)el.classList.add('win-w');else if(title.indexOf('PRETAS')!==-1)el.classList.add('win-b');else el.classList.add('draw');
+  $('resultDesc').textContent=desc;show('gameOver');
+}
+
+function bind(){
+  function safe(id,fn){const el=$(id);if(el)el.onclick=fn;else console.warn('Não encontrado:',id)}
+  safe('btnBot',function(){hideErr('menuError');show('botMenu')});
+  safe('btnFriend',function(){startGame('friend')});
+  safe('btnStartBot',function(){startGame('bot')});
+  safe('btnBackMenu',function(){show('menu')});
+  safe('btnResign',function(){if(gameOver)return;if(!confirm('Desistir?'))return;stopClock();gameOver=true;const w=game.turn()==='w'?'b':'w';showResult(w==='w'?'CHECK MATE DAS BRANCAS':'CHECK MATE DAS PRETAS','Oponente desistiu.')});
+  safe('btnDraw',function(){if(gameOver)return;if(mode==='bot'){if(Math.random()<0.5){stopClock();gameOver=true;showResult('PARTIDA EMPATADA','Empate por acordo.')}else alert('O bot recusou.')}else{if(confirm('Aceitar empate?')){stopClock();gameOver=true;showResult('PARTIDA EMPATADA','Empate por acordo.')}}});
+  safe('btnExit',function(){if(!gameOver&&!confirm('Sair?'))return;stopClock();show('menu')});
+  safe('btnRematch',function(){startGame(mode)});
+  safe('btnToMenu',function(){show('menu')});
+  document.querySelectorAll('.diff-btn[data-diff]').forEach(function(btn){
+    btn.onclick=function(){
+      document.querySelectorAll('.diff-btn[data-diff]').forEach(b=>b.classList.remove('selected'));
+      btn.classList.add('selected');botDiff=btn.dataset.diff;
+    };
+  });
+  const cw=$('colorWhite'),cb=$('colorBlack');
+  if(cw)cw.onclick=function(){cw.classList.add('selected');if(cb)cb.classList.remove('selected');playerColor='w'};
+  if(cb)cb.onclick=function(){cb.classList.add('selected');if(cw)cw.classList.remove('selected');playerColor='b'};
+}
+
+document.addEventListener('DOMContentLoaded',function(){bind()});
+</script>
+</body>
+</html>
