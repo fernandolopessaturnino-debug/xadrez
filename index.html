@@ -3,765 +3,916 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Xadrez 10 Minutos</title>
 <style>
-:root{--wood-light:#e8c992;--wood-dark:#b58863;--wood-border:#5d3a1a;--accent:#2d6a4f;--accent-hover:#1b4332;--danger:#c1121f;--panel:#242424;--text:#f5f5f5;--muted:#a0a0a0}
+:root {
+  --light:#e8c992;
+  --dark:#b58863;
+  --border:#5d3a1a;
+  --green:#2d6a4f;
+  --panel:#242424;
+}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:system-ui,-apple-system,sans-serif;background:linear-gradient(145deg,#0f0f0f,#1c1c1c);color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:20px}
-h1{font-size:1.9rem;margin-bottom:6px;background:linear-gradient(90deg,#e8c992,#f4d35e);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-.subtitle{color:var(--muted);margin-bottom:22px;font-size:.95rem}
+body{
+ font-family:system-ui,sans-serif;
+ background:linear-gradient(145deg,#101010,#242424);
+ color:#fff;min-height:100vh;
+ display:flex;flex-direction:column;
+ align-items:center;padding:18px
+}
+h1{
+ font-size:1.9rem;margin:5px 0;
+ background:linear-gradient(90deg,#e8c992,#f4d35e);
+ -webkit-background-clip:text;color:transparent
+}
+.subtitle{color:#aaa;margin-bottom:20px;text-align:center}
 .screen{display:none;width:100%;max-width:900px}
 .screen.active{display:block}
-.card{background:var(--panel);border-radius:16px;padding:28px;box-shadow:0 12px 40px rgba(0,0,0,.5);text-align:center}
-.card h2{margin-bottom:20px}
-.btn{display:inline-flex;align-items:center;justify-content:center;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:14px 26px;font-size:1.05rem;font-weight:600;cursor:pointer;margin:8px;min-width:210px;transition:.2s}
-.btn:hover{background:var(--accent-hover);transform:translateY(-2px)}
+.card{
+ background:var(--panel);border-radius:16px;
+ padding:25px;box-shadow:0 12px 40px #0008;
+ text-align:center
+}
+.card h2{margin-bottom:18px}
+.btn{
+ background:var(--green);color:white;border:0;
+ border-radius:10px;padding:12px 22px;
+ font-size:1rem;font-weight:700;cursor:pointer;
+ margin:7px;min-width:150px
+}
 .btn.secondary{background:#444}
-.btn.secondary:hover{background:#555}
-.btn.danger{background:var(--danger)}
-.diff-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:18px 0}
-.diff-btn{background:#333;border:2px solid #444;border-radius:10px;padding:14px;color:#fff;cursor:pointer;font-weight:600}
-.diff-btn.selected,.diff-btn:hover{border-color:var(--accent);background:#2a3a32}
-.diff-btn .stars{color:#f4d35e;font-size:.85rem;margin-top:4px}
-.game-header{display:flex;justify-content:space-between;gap:12px;max-width:560px;width:100%;margin:0 auto 12px;flex-wrap:wrap}
-.player-box{background:var(--panel);border-radius:12px;padding:10px 16px;display:flex;align-items:center;gap:12px;min-width:160px}
-.player-box.active{box-shadow:0 0 0 2px var(--accent)}
-.clock{font-family:monospace;font-size:1.5rem;font-weight:700;min-width:70px;text-align:center}
+.btn.danger{background:#a71925}
+.diff-grid{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(130px,1fr));
+ gap:10px;margin:16px 0
+}
+.diff-btn{
+ background:#333;border:2px solid #444;
+ border-radius:10px;padding:13px;color:white;
+ cursor:pointer;font-weight:700
+}
+.diff-btn.selected,.diff-btn:hover{
+ border-color:var(--green);background:#2a3a32
+}
+.stars{color:#f4d35e}
+.game-header{
+ display:flex;justify-content:space-between;
+ gap:12px;max-width:560px;width:100%;
+ margin:0 auto 12px;flex-wrap:wrap
+}
+.player-box{
+ background:var(--panel);border-radius:12px;
+ padding:10px 14px;display:flex;
+ align-items:center;gap:12px;min-width:160px;
+ flex:1;justify-content:space-between
+}
+.player-box.active{box-shadow:0 0 0 2px var(--green)}
+.clock{font:700 1.5rem monospace}
 .clock.low{color:#ff6b6b}
-.status{text-align:center;color:#f4d35e;margin:10px 0;min-height:24px}
-#board{width:min(90vw,520px);aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border:10px solid var(--wood-border);border-radius:6px;margin:0 auto;box-shadow:0 16px 40px rgba(0,0,0,.55);user-select:none}
-.sq{display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;font-size:clamp(28px,7vw,48px);line-height:1}
-.sq.light{background:var(--wood-light)}
-.sq.dark{background:var(--wood-dark)}
+.status{
+ text-align:center;color:#f4d35e;
+ margin:10px 0;min-height:24px
+}
+#board{
+ width:min(92vw,540px);aspect-ratio:1;
+ display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);
+ border:9px solid var(--border);border-radius:6px;
+ margin:auto;box-shadow:0 16px 40px #0009;
+ user-select:none
+}
+.sq{
+ display:flex;align-items:center;justify-content:center;
+ position:relative;cursor:pointer;line-height:1
+}
+.sq.light{background:var(--light)}
+.sq.dark{background:var(--dark)}
 .sq.selected{box-shadow:inset 0 0 0 4px gold}
-.sq.possible{box-shadow:inset 0 0 0 4px rgba(80,200,80,.7)}
-.sq.last{background:rgba(255,255,0,.28)!important}
-.sq.check{background:rgba(220,50,50,.55)!important}
-
-/* PEÇAS PREENCHIDAS */
+.sq.possible{box-shadow:inset 0 0 0 4px #50c878b3}
+.sq.last{background:#ffff0060!important}
+.sq.check{background:#dc32328c!important}
 .piece{
-  display:inline-block;
-  font-family:"DejaVu Sans","Segoe UI Symbol",serif;
-  font-weight:900;
-  font-size:clamp(30px,7.5vw,52px);
-  line-height:1;
-  transform:scale(1.08);
-  pointer-events:none;
+ font-family:"DejaVu Sans","Segoe UI Symbol",serif;
+ font-weight:900;font-size:clamp(30px,7.5vw,54px);
+ line-height:1;transform:scale(1.08);
+ pointer-events:none;display:inline-block
 }
-.piece-white{
-  color:#fffdf4;
-  -webkit-text-stroke:0;
-  text-shadow:0 1px 2px rgba(0,0,0,.45);
+.piece-white{color:#fffdf4;text-shadow:0 1px 2px #0008}
+.piece-black{color:#171717;text-shadow:0 1px 1px #fff2}
+.coord{
+ position:absolute;font-size:.58rem;
+ font-weight:800;opacity:.55;pointer-events:none
 }
-.piece-black{
-  color:#171717;
-  -webkit-text-stroke:0;
-  text-shadow:0 1px 1px rgba(255,255,255,.12);
-}
-
-.coord{position:absolute;font-size:.6rem;font-weight:700;opacity:.5;pointer-events:none}
 .coord.f{bottom:2px;right:3px}
 .coord.r{top:2px;left:3px}
-.sq.light .coord{color:var(--wood-dark)}
-.sq.dark .coord{color:var(--wood-light)}
-.controls{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:16px}
-.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;align-items:center;justify-content:center}
+.sq.light .coord{color:var(--dark)}
+.sq.dark .coord{color:var(--light)}
+.controls{
+ display:flex;flex-wrap:wrap;
+ justify-content:center;gap:8px;margin-top:14px
+}
+.modal{
+ display:none;position:fixed;inset:0;
+ background:#000b;z-index:10;
+ align-items:center;justify-content:center
+}
 .modal.show{display:flex}
-.modal-box{background:var(--panel);border-radius:16px;padding:24px;text-align:center;max-width:380px;width:90%}
-.promo-row{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
-.promo-btn{width:64px;height:64px;font-size:2rem;background:#333;border:2px solid #555;border-radius:10px;cursor:pointer;color:#fff}
-.promo-btn:hover{border-color:var(--accent);background:#2a3a32}
-.result-title{font-size:1.6rem;font-weight:800;margin-bottom:10px}
-.result-title.win-w{color:#f0f0f0}
-.result-title.win-b{color:#aaa}
-.result-title.draw{color:#f4d35e}
-.error-msg{color:#ff6b6b;margin-top:12px;display:none}
+.modal-box{
+ background:var(--panel);padding:24px;
+ border-radius:15px;text-align:center
+}
+.promo-row{display:flex;gap:10px;margin-top:15px}
+.promo-btn{
+ width:62px;height:62px;background:#333;
+ border:2px solid #555;border-radius:9px;
+ font-size:2rem;cursor:pointer;color:white
+}
+.result-title{font-size:1.6rem;font-weight:900;margin-bottom:10px}
+.error{color:#ff7777;margin:10px}
+@media(max-width:420px){
+ body{padding:10px}
+ .card{padding:18px}
+ .player-box{min-width:135px;padding:8px}
+ .clock{font-size:1.25rem}
+}
 </style>
 </head>
 <body>
+
 <h1>♛ Xadrez 10 Minutos</h1>
 <p class="subtitle">Regras oficiais • Tabuleiro de madeira • Funciona offline</p>
 
-<div id="menu" class="screen active">
-  <div class="card">
-    <h2>Escolha o modo</h2>
-    <button class="btn" id="btnBot">🤖 Jogar com Bot</button>
-    <button class="btn secondary" id="btnFriend">👥 Jogar com Amigo</button>
-    <p class="error-msg" id="menuError"></p>
-  </div>
-</div>
+<section id="menu" class="screen active">
+ <div class="card">
+  <h2>Escolha o modo</h2>
+  <button class="btn" id="btnBot">🤖 Jogar com Bot</button>
+  <button class="btn secondary" id="btnFriend">👥 Jogar com Amigo</button>
+ </div>
+</section>
 
-<div id="botMenu" class="screen">
-  <div class="card">
-    <h2>Dificuldade do Bot</h2>
-    <div class="diff-grid">
-      <div class="diff-btn" data-diff="easy">Fácil<div class="stars">★☆☆☆</div></div>
-      <div class="diff-btn selected" data-diff="medium">Médio<div class="stars">★★☆☆</div></div>
-      <div class="diff-btn" data-diff="hard">Difícil<div class="stars">★★★☆</div></div>
-      <div class="diff-btn" data-diff="impossible">Impossível<div class="stars">★★★★</div></div>
-    </div>
-    <h2 style="margin-top:18px;font-size:1.2rem">Jogar com</h2>
-    <div class="diff-grid" style="max-width:320px;margin:12px auto">
-      <div class="diff-btn selected" id="colorWhite" data-color="w">♔ Brancas</div>
-      <div class="diff-btn" id="colorBlack" data-color="b">♚ Pretas</div>
-    </div>
-    <button class="btn" id="btnStartBot">Começar Partida</button>
-    <button class="btn secondary" id="btnBackMenu">Voltar</button>
-    <p class="error-msg" id="botError"></p>
+<section id="botMenu" class="screen">
+ <div class="card">
+  <h2>Dificuldade do Bot</h2>
+  <div class="diff-grid">
+   <div class="diff-btn" data-diff="easy">Fácil<div class="stars">★☆☆☆</div></div>
+   <div class="diff-btn selected" data-diff="medium">Médio<div class="stars">★★☆☆</div></div>
+   <div class="diff-btn" data-diff="hard">Difícil<div class="stars">★★★☆</div></div>
+   <div class="diff-btn" data-diff="impossible">Impossível<div class="stars">★★★★</div></div>
   </div>
-</div>
 
-<div id="game" class="screen">
-  <div class="game-header">
-    <div class="player-box" id="blackBox">
-      <span id="blackName">Pretas</span>
-      <div class="clock" id="blackClock">10:00</div>
-    </div>
-    <div class="player-box" id="whiteBox">
-      <span id="whiteName">Brancas</span>
-      <div class="clock" id="whiteClock">10:00</div>
-    </div>
+  <h2>Jogar com</h2>
+  <div class="diff-grid" style="max-width:330px;margin:12px auto">
+   <div class="diff-btn selected" id="colorWhite">♔ Brancas</div>
+   <div class="diff-btn" id="colorBlack">♚ Pretas</div>
   </div>
-  <div class="status" id="status">Vez das Brancas</div>
-  <div id="board"></div>
-  <div class="controls">
-    <button class="btn secondary" id="btnResign">Desistir</button>
-    <button class="btn secondary" id="btnDraw">Empate</button>
-    <button class="btn danger" id="btnExit">Sair</button>
-  </div>
-</div>
 
-<div id="gameOver" class="screen">
-  <div class="card">
-    <div class="result-title" id="resultTitle">CHECK MATE DAS BRANCAS</div>
-    <p id="resultDesc" style="color:var(--muted);margin-bottom:18px"></p>
-    <button class="btn" id="btnRematch">Jogar de Novo</button>
-    <button class="btn secondary" id="btnToMenu">Voltar ao Menu</button>
+  <button class="btn" id="btnStartBot">Começar Partida</button>
+  <button class="btn secondary" id="btnBackMenu">Voltar</button>
+ </div>
+</section>
+
+<section id="game" class="screen">
+ <div class="game-header">
+  <div class="player-box" id="blackBox">
+   <span id="blackName">Pretas</span>
+   <span class="clock" id="blackClock">10:00</span>
   </div>
-</div>
+  <div class="player-box" id="whiteBox">
+   <span id="whiteName">Brancas</span>
+   <span class="clock" id="whiteClock">10:00</span>
+  </div>
+ </div>
+
+ <div class="status" id="status">Vez das Brancas</div>
+ <div id="board"></div>
+
+ <div class="controls">
+  <button class="btn secondary" id="btnResign">Desistir</button>
+  <button class="btn secondary" id="btnDraw">Empate</button>
+  <button class="btn danger" id="btnExit">Sair</button>
+ </div>
+</section>
+
+<section id="gameOver" class="screen">
+ <div class="card">
+  <div id="resultTitle" class="result-title">PARTIDA ENCERRADA</div>
+  <p id="resultDesc" style="color:#aaa;margin-bottom:18px"></p>
+  <button class="btn" id="btnRematch">Jogar de Novo</button>
+  <button class="btn secondary" id="btnToMenu">Voltar ao Menu</button>
+ </div>
+</section>
 
 <div class="modal" id="promoModal">
-  <div class="modal-box">
-    <h3>Promover peão</h3>
-    <div class="promo-row" id="promoOptions"></div>
-  </div>
+ <div class="modal-box">
+  <h3>Promover peão</h3>
+  <div class="promo-row" id="promoOptions"></div>
+ </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+
 <script>
+'use strict';
+
 const TIME=600;
-let game=null,mode=null,botDiff='medium',playerColor='w';
-let whiteTime=TIME,blackTime=TIME,timer=null,gameOver=false;
-let selected=null,possibles=[],lastMove=null,pendingPromo=null;
+const $=id=>document.getElementById(id);
+
+const GLYPHS={
+ wK:'♚',wQ:'♛',wR:'♜',wB:'♝',wN:'♞',wP:'♟',
+ bK:'♚',bQ:'♛',bR:'♜',bB:'♝',bN:'♞',bP:'♟'
+};
+
+const VALUES={
+ p:100,n:320,b:335,r:500,q:900,k:20000
+};
+
+let game=null;
+let mode='bot';
+let botDiff='medium';
+let playerColor='w';
+
+let whiteTime=TIME;
+let blackTime=TIME;
+let timer=null;
+
+let gameOver=false;
+let selected=null;
+let possibles=[];
+let lastMove=null;
+let pendingPromo=null;
 let botThinking=false;
 
-const PIECES={
-  wK:'♚',wQ:'♛',wR:'♜',wB:'♝',wN:'♞',wP:'♟',
-  bK:'♚',bQ:'♛',bR:'♜',bB:'♝',bN:'♞',bP:'♟'
-};
-
-function $(id){return document.getElementById(id)}
-function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));const el=$(id);if(el)el.classList.add('active')}
-function showErr(w,m){const el=$(w);if(el){el.textContent=m;el.style.display='block'}console.error(m)}
-function hideErr(w){const el=$(w);if(el){el.textContent='';el.style.display='none'}}
-function fmt(t){return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
-
-function buildBoard(){
-  const board=$('board');board.innerHTML='';
-  const flip=(mode==='bot'&&playerColor==='b');
-  const files=flip?'hgfedcba':'abcdefgh';
-  const ranks=flip?'12345678':'87654321';
-
-  for(let r=0;r<8;r++)for(let f=0;f<8;f++){
-    const sq=document.createElement('div');
-    sq.dataset.sq=files[f]+ranks[r];
-    const fileIdx='abcdefgh'.indexOf(sq.dataset.sq[0]);
-    const rankIdx=Number(sq.dataset.sq[1])-1;
-    const isLight=(fileIdx+rankIdx)%2===1;
-    sq.className='sq '+(isLight?'light':'dark');
-
-    if(f===0){
-      const c=document.createElement('span');
-      c.className='coord r';c.textContent=ranks[r];sq.appendChild(c);
-    }
-    if(r===7){
-      const c=document.createElement('span');
-      c.className='coord f';c.textContent=files[f];sq.appendChild(c);
-    }
-    sq.addEventListener('click',onClick);
-    board.appendChild(sq);
-  }
-  render();
+function show(id){
+ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+ $(id).classList.add('active');
 }
 
-function render(){
-  if(!game)return;
-  document.querySelectorAll('.sq').forEach(sq=>{
-    sq.classList.remove('selected','possible','last','check');
-    Array.from(sq.childNodes).forEach(n=>{
-      if(n.nodeType===3||(n.classList&&!n.classList.contains('coord')))n.remove();
-    });
-
-    const p=game.get(sq.dataset.sq);
-    if(p){
-      const key=p.color+p.type.toUpperCase();
-      const span=document.createElement('span');
-      span.textContent=PIECES[key]||'?';
-      span.className='piece '+(p.color==='w'?'piece-white':'piece-black');
-      span.style.pointerEvents='none';
-      sq.appendChild(span);
-    }
-  });
-
-  if(lastMove){
-    const a=document.querySelector('[data-sq="'+lastMove.from+'"]');
-    const b=document.querySelector('[data-sq="'+lastMove.to+'"]');
-    if(a)a.classList.add('last');
-    if(b)b.classList.add('last');
-  }
-
-  if(game.in_check()){
-    const k=findKing(game.turn());
-    if(k){
-      const el=document.querySelector('[data-sq="'+k+'"]');
-      if(el)el.classList.add('check');
-    }
-  }
-
-  if(selected){
-    const el=document.querySelector('[data-sq="'+selected+'"]');
-    if(el)el.classList.add('selected');
-    possibles.forEach(m=>{
-      const el=document.querySelector('[data-sq="'+m.to+'"]');
-      if(el)el.classList.add('possible');
-    });
-  }
-
-  updateStatus();updateClocks();
-}
-
-function findKing(color){
-  const b=game.board();
-  for(let r=0;r<8;r++)for(let f=0;f<8;f++){
-    const p=b[r][f];
-    if(p&&p.type==='k'&&p.color===color)return 'abcdefgh'[f]+(8-r);
-  }
-  return null;
-}
-
-function onClick(e){
-  if(gameOver||!game||botThinking)return;
-  if(mode==='bot'&&game.turn()!==playerColor)return;
-
-  const sq=e.currentTarget.dataset.sq;
-  const piece=game.get(sq);
-
-  if(selected){
-    const move=possibles.find(m=>m.to===sq);
-    if(move){doMove(selected,sq,move.promotion);return}
-    if(piece&&piece.color===game.turn()){select(sq);return}
-    selected=null;possibles=[];render();return;
-  }
-  if(piece&&piece.color===game.turn())select(sq);
-}
-
-function select(sq){
-  selected=sq;
-  possibles=game.moves({square:sq,verbose:true});
-  render();
-}
-
-function doMove(from,to,promotion){
-  const piece=game.get(from);
-
-  if(piece&&piece.type==='p'&&((piece.color==='w'&&to[1]==='8')||(piece.color==='b'&&to[1]==='1'))){
-    if(!promotion){pendingPromo={from,to};openPromo(piece.color);return}
-  }
-
-  const mv=game.move({from,to,promotion:promotion||undefined});
-  if(!mv)return;
-
-  lastMove={from,to};
-  selected=null;possibles=[];
-  render();
-
-  if(checkEnd())return;
-  if(mode==='bot'&&game.turn()!==playerColor){
-    botThinking=true;
-    setTimeout(botPlay,300);
-  }
-}
-
-function openPromo(color){
-  const box=$('promoOptions');box.innerHTML='';
-  [{p:'q',s:color==='w'?'♛':'♛'},{p:'r',s:'♜'},{p:'b',s:'♝'},{p:'n',s:'♞'}].forEach(o=>{
-    const b=document.createElement('button');
-    b.className='promo-btn';
-    b.textContent=o.s;
-    b.style.color=color==='w'?'#fffdf4':'#171717';
-    b.onclick=function(){
-      $('promoModal').classList.remove('show');
-      const move=pendingPromo;
-      pendingPromo=null;
-      if(move)doMove(move.from,move.to,o.p);
-    };
-    box.appendChild(b);
-  });
-  $('promoModal').classList.add('show');
-}
-
-/* MOTOR DOS BOTS */
-const BOT_SETTINGS={
-  easy:{depth:1,time:250},
-  medium:{depth:3,time:1000},
-  hard:{depth:5,time:2500},
-  impossible:{depth:7,time:5000}
-};
-
-const PIECE_VALUES={p:100,n:320,b:335,r:500,q:900,k:20000};
-let searchDeadline=0;
-let searchNodes=0;
-
-function botPlay(){
-  if(gameOver||!game||game.game_over()){
-    botThinking=false;
-    return;
-  }
-
-  const settings=BOT_SETTINGS[botDiff]||BOT_SETTINGS.medium;
-  const legalMoves=game.moves({verbose:true});
-  if(!legalMoves.length){botThinking=false;return}
-
-  if(botDiff==='easy'){
-    const move=Math.random()<0.35?legalMoves[Math.floor(Math.random()*legalMoves.length)]:chooseEasyMove(legalMoves);
-    botThinking=false;
-    if(move)doMove(move.from,move.to,move.promotion);
-    return;
-  }
-
-  searchDeadline=Date.now()+settings.time;
-  searchNodes=0;
-  let bestMove=legalMoves[0];
-
-  for(let depth=1;depth<=settings.depth;depth++){
-    try{
-      const result=searchRoot(depth);
-      if(result)bestMove=result;
-    }catch(error){
-      if(error!=='search-timeout')console.error(error);
-      break;
-    }
-  }
-
-  botThinking=false;
-  if(!gameOver&&game&&bestMove)doMove(bestMove.from,bestMove.to,bestMove.promotion);
-}
-
-function chooseEasyMove(moves){
-  const captures=moves.filter(m=>m.captured);
-  if(captures.length&&Math.random()<0.55){
-    captures.sort((a,b)=>(PIECE_VALUES[b.captured]||0)-(PIECE_VALUES[a.captured]||0));
-    return captures[0];
-  }
-  return moves[Math.floor(Math.random()*moves.length)];
-}
-
-function checkSearchTime(){
-  searchNodes++;
-  if((searchNodes&255)===0&&Date.now()>=searchDeadline)throw 'search-timeout';
-}
-
-function searchRoot(depth){
-  const moves=game.moves({verbose:true});
-  orderMoves(moves);
-  let bestMove=null;
-  let alpha=-Infinity;
-  const beta=Infinity;
-  const history=game.history({verbose:true});
-  const lastOwnMove=history.length>=2?history[history.length-2]:null;
-
-  for(const move of moves){
-    checkSearchTime();
-    game.move(move);
-    let score;
-
-    try{
-      score=-negamax(depth-1,-beta,-alpha,1);
-
-      if(lastOwnMove&&move.from===lastOwnMove.to&&move.to===lastOwnMove.from)score-=180;
-
-      if(game.in_threefold_repetition()){
-        const material=evaluateMaterial(game.turn());
-        if(material<0)score-=350;
-      }
-    }finally{
-      game.undo();
-    }
-
-    if(score>alpha){
-      alpha=score;
-      bestMove=move;
-    }
-  }
-  return bestMove;
-}
-
-function negamax(depth,alpha,beta,ply){
-  checkSearchTime();
-  if(game.in_checkmate())return -100000+ply;
-  if(game.in_draw())return 0;
-  if(depth<=0)return quiescence(alpha,beta,ply,0);
-
-  const moves=game.moves({verbose:true});
-  if(!moves.length)return 0;
-  orderMoves(moves);
-  let best=-Infinity;
-
-  for(const move of moves){
-    game.move(move);
-    let score;
-    try{score=-negamax(depth-1,-beta,-alpha,ply+1)}
-    finally{game.undo()}
-
-    if(score>best)best=score;
-    if(score>alpha)alpha=score;
-    if(alpha>=beta)break;
-  }
-  return best;
-}
-
-function quiescence(alpha,beta,ply,qDepth){
-  checkSearchTime();
-  if(game.in_checkmate())return -100000+ply;
-  if(game.in_draw())return 0;
-
-  const inCheck=game.in_check();
-  const standPat=evaluatePosition();
-
-  if(!inCheck){
-    if(standPat>=beta)return beta;
-    if(standPat>alpha)alpha=standPat;
-  }
-
-  if(qDepth>=7&&!inCheck)return alpha;
-
-  let moves=game.moves({verbose:true});
-  if(!inCheck)moves=moves.filter(m=>m.captured||m.promotion);
-  orderMoves(moves);
-
-  for(const move of moves){
-    game.move(move);
-    let score;
-    try{score=-quiescence(-beta,-alpha,ply+1,qDepth+1)}
-    finally{game.undo()}
-
-    if(score>=beta)return beta;
-    if(score>alpha)alpha=score;
-  }
-  return alpha;
-}
-
-function orderMoves(moves){
-  moves.sort((a,b)=>moveOrderScore(b)-moveOrderScore(a));
-}
-
-function moveOrderScore(move){
-  let score=0;
-  if(move.captured)score+=10000+(PIECE_VALUES[move.captured]||0)-(PIECE_VALUES[move.piece]||0)/10;
-  if(move.promotion)score+=8000+(PIECE_VALUES[move.promotion]||0);
-  if(move.flags&&(move.flags.indexOf('k')!==-1||move.flags.indexOf('q')!==-1))score+=100;
-  return score;
-}
-
-function evaluateMaterial(side){
-  let score=0;
-  const board=game.board();
-  for(let r=0;r<8;r++)for(let f=0;f<8;f++){
-    const p=board[r][f];
-    if(p)score+=(p.color===side?1:-1)*(PIECE_VALUES[p.type]||0);
-  }
-  return score;
-}
-
-function evaluatePosition(){
-  const board=game.board();
-  const side=game.turn();
-  let score=0;
-  let whiteBishops=0,blackBishops=0;
-
-  for(let r=0;r<8;r++){
-    for(let f=0;f<8;f++){
-      const piece=board[r][f];
-      if(!piece)continue;
-
-      const sign=piece.color===side?1:-1;
-      const centerDistance=Math.abs(3.5-f)+Math.abs(3.5-r);
-      const centerBonus=(7-centerDistance)*5;
-      let value=PIECE_VALUES[piece.type]||0;
-
-      if(piece.type==='n'||piece.type==='b'){
-        value+=centerBonus;
-        if(piece.color==='w'&&r===7)value-=35;
-        if(piece.color==='b'&&r===0)value-=35;
-        if(piece.type==='b'){
-          if(piece.color==='w')whiteBishops++;
-          else blackBishops++;
-        }
-      }
-
-      if(piece.type==='p'){
-        const advance=piece.color==='w'?6-r:r-1;
-        value+=advance*10;
-        if(f>=2&&f<=5)value+=14;
-        if(f===0||f===7)value-=5;
-      }
-
-      if(piece.type==='q')value+=centerBonus*0.35;
-
-      if(piece.type==='r'){
-        let ownPawn=false,enemyPawn=false;
-        for(let row=0;row<8;row++){
-          const p=board[row][f];
-          if(p&&p.type==='p'){
-            if(p.color===piece.color)ownPawn=true;
-            else enemyPawn=true;
-          }
-        }
-        if(!ownPawn&&!enemyPawn)value+=28;
-        else if(!ownPawn)value+=16;
-        if((piece.color==='w'&&r===1)||(piece.color==='b'&&r===6))value+=20;
-      }
-
-      if(piece.type==='k'){
-        if(piece.color==='w'&&r===7&&(f===6||f===2))value+=35;
-        if(piece.color==='b'&&r===0&&(f===6||f===2))value+=35;
-        if(game.in_check()&&piece.color===side)value-=35;
-      }
-
-      score+=value*sign;
-    }
-  }
-
-  if(whiteBishops>=2)score+=(side==='w'?35:-35);
-  if(blackBishops>=2)score+=(side==='b'?35:-35);
-  score+=game.moves().length*2;
-  return score;
-}
-
-/* RELÓGIO E PARTIDA */
-function startClock(){
-  stopClock();
-  timer=setInterval(function(){
-    if(gameOver||!game)return;
-    if(game.turn()==='w'){
-      whiteTime=Math.max(0,whiteTime-1);
-      if(whiteTime===0)endTime('b');
-    }else{
-      blackTime=Math.max(0,blackTime-1);
-      if(blackTime===0)endTime('w');
-    }
-    updateClocks();
-  },1000);
-}
-
-function stopClock(){
-  if(timer)clearInterval(timer);
-  timer=null;
-}
-
-function updateClocks(){
-  $('whiteClock').textContent=fmt(whiteTime);
-  $('blackClock').textContent=fmt(blackTime);
-  $('whiteClock').classList.toggle('low',whiteTime<30);
-  $('blackClock').classList.toggle('low',blackTime<30);
-  $('whiteBox').classList.toggle('active',game&&game.turn()==='w'&&!gameOver);
-  $('blackBox').classList.toggle('active',game&&game.turn()==='b'&&!gameOver);
-}
-
-function endTime(winner){
-  stopClock();
-  gameOver=true;
-  showResult(winner==='w'?'CHECK MATE DAS BRANCAS':'CHECK MATE DAS PRETAS','Vitória no tempo.');
-}
-
-function startGame(m){
-  hideErr('menuError');hideErr('botError');
-
-  if(typeof Chess==='undefined'){
-    showErr(m==='bot'?'botError':'menuError','Biblioteca de xadrez não carregou. Precisa de internet na primeira vez.');
-    return;
-  }
-
-  try{
-    stopClock();
-    mode=m;
-    game=new Chess();
-    whiteTime=TIME;
-    blackTime=TIME;
-    gameOver=false;
-    botThinking=false;
-    selected=null;
-    possibles=[];
-    lastMove=null;
-    pendingPromo=null;
-
-    if(mode==='bot'){
-      if(playerColor==='w'){
-        $('whiteName').textContent='Você (Brancas)';
-        $('blackName').textContent='Bot ('+labelDiff(botDiff)+')';
-      }else{
-        $('whiteName').textContent='Bot ('+labelDiff(botDiff)+')';
-        $('blackName').textContent='Você (Pretas)';
-      }
-    }else{
-      playerColor='w';
-      $('whiteName').textContent='Brancas';
-      $('blackName').textContent='Pretas';
-    }
-
-    show('game');
-    buildBoard();
-    startClock();
-    updateStatus();
-
-    if(mode==='bot'&&playerColor==='b'){
-      botThinking=true;
-      setTimeout(botPlay,400);
-    }
-  }catch(e){
-    showErr(m==='bot'?'botError':'menuError','Erro: '+(e.message||e));
-  }
+function fmt(t){
+ return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
 }
 
 function labelDiff(d){
-  return{easy:'Fácil',medium:'Médio',hard:'Difícil',impossible:'Impossível'}[d]||d;
+ return {
+  easy:'Fácil',
+  medium:'Médio',
+  hard:'Difícil',
+  impossible:'Impossível'
+ }[d];
+}
+
+function findKing(color){
+ const b=game.board();
+
+ for(let r=0;r<8;r++){
+  for(let f=0;f<8;f++){
+   if(b[r][f]?.type==='k'&&b[r][f].color===color){
+    return 'abcdefgh'[f]+(8-r);
+   }
+  }
+ }
+ return null;
+}
+
+function render(){
+ if(!game)return;
+
+ document.querySelectorAll('.sq').forEach(sq=>{
+  sq.classList.remove('selected','possible','last','check');
+
+  [...sq.children].forEach(n=>{
+   if(!n.classList.contains('coord'))n.remove();
+  });
+
+  const p=game.get(sq.dataset.sq);
+
+  if(p){
+   const sp=document.createElement('span');
+   sp.className='piece '+(p.color==='w'?'piece-white':'piece-black');
+   sp.textContent=GLYPHS[p.color+p.type.toUpperCase()]||'?';
+   sq.appendChild(sp);
+  }
+ });
+
+ if(lastMove){
+  document.querySelector(`[data-sq="${lastMove.from}"]`)?.classList.add('last');
+  document.querySelector(`[data-sq="${lastMove.to}"]`)?.classList.add('last');
+ }
+
+ if(game.in_check()){
+  const k=findKing(game.turn());
+  if(k){
+   document.querySelector(`[data-sq="${k}"]`)?.classList.add('check');
+  }
+ }
+
+ if(selected){
+  document.querySelector(`[data-sq="${selected}"]`)?.classList.add('selected');
+
+  possibles.forEach(m=>{
+   document.querySelector(`[data-sq="${m.to}"]`)?.classList.add('possible');
+  });
+ }
+
+ updateStatus();
+ updateClocks();
+}
+
+function buildBoard(){
+ const board=$('board');
+ board.innerHTML='';
+
+ const flip=mode==='bot'&&playerColor==='b';
+ const files=flip?'hgfedcba':'abcdefgh';
+ const ranks=flip?'12345678':'87654321';
+
+ for(let r=0;r<8;r++){
+  for(let f=0;f<8;f++){
+   const sq=document.createElement('div');
+   sq.dataset.sq=files[f]+ranks[r];
+
+   const fi='abcdefgh'.indexOf(sq.dataset.sq[0]);
+   const ri=Number(sq.dataset.sq[1])-1;
+
+   sq.className='sq '+((fi+ri)%2===1?'light':'dark');
+
+   if(f===0){
+    const c=document.createElement('span');
+    c.className='coord r';
+    c.textContent=ranks[r];
+    sq.appendChild(c);
+   }
+
+   if(r===7){
+    const c=document.createElement('span');
+    c.className='coord f';
+    c.textContent=files[f];
+    sq.appendChild(c);
+   }
+
+   sq.addEventListener('click',onSquareClick);
+   board.appendChild(sq);
+  }
+ }
+
+ render();
+}
+
+function onSquareClick(e){
+ if(gameOver||botThinking||!game)return;
+ if(mode==='bot'&&game.turn()!==playerColor)return;
+
+ const target=e.currentTarget.dataset.sq;
+ const p=game.get(target);
+
+ if(selected){
+  const targetMoves=possibles.filter(x=>x.to===target);
+
+  if(targetMoves.length){
+   doMove(selected,target);
+   return;
+  }
+
+  if(p&&p.color===game.turn()){
+   selectSquare(target);
+   return;
+  }
+
+  selected=null;
+  possibles=[];
+  render();
+  return;
+ }
+
+ if(p&&p.color===game.turn()){
+  selectSquare(target);
+ }
+}
+
+function selectSquare(sq){
+ selected=sq;
+ possibles=game.moves({square:sq,verbose:true});
+ render();
+}
+
+/* MOVIMENTOS E PROMOÇÃO */
+
+function doMove(from,to,promotion){
+ const piece=game.get(from);
+
+ if(
+  piece?.type==='p'&&
+  ((piece.color==='w'&&to[1]==='8')||
+   (piece.color==='b'&&to[1]==='1'))&&
+  !promotion
+ ){
+  pendingPromo={from,to};
+  openPromotion(piece.color);
+  return;
+ }
+
+ const move=game.move({
+  from,
+  to,
+  promotion:promotion||undefined
+ });
+
+ if(!move)return;
+
+ lastMove={from,to};
+ selected=null;
+ possibles=[];
+
+ render();
+
+ if(checkEnd())return;
+
+ if(mode==='bot'&&game.turn()!==playerColor){
+  botThinking=true;
+  updateStatus();
+  setTimeout(botPlay,250);
+ }
+}
+
+function openPromotion(color){
+ const box=$('promoOptions');
+ box.innerHTML='';
+
+ const options=[
+  {p:'q',s:'♛'},
+  {p:'r',s:'♜'},
+  {p:'b',s:'♝'},
+  {p:'n',s:'♞'}
+ ];
+
+ options.forEach(o=>{
+  const b=document.createElement('button');
+  b.className='promo-btn';
+  b.textContent=o.s;
+  b.style.color=color==='w'?'#fffdf4':'#171717';
+
+  b.onclick=()=>{
+   $('promoModal').classList.remove('show');
+
+   const m=pendingPromo;
+   pendingPromo=null;
+
+   if(m){
+    doMove(m.from,m.to,o.p);
+   }
+  };
+
+  box.appendChild(b);
+ });
+
+ $('promoModal').classList.add('show');
+}
+
+/* BOT */
+
+const BOT={
+ easy:{depth:1,ms:180},
+ medium:{depth:3,ms:700},
+ hard:{depth:4,ms:1400},
+ impossible:{depth:5,ms:2400}
+};
+
+let deadline=0;
+let nodes=0;
+
+function evaluate(){
+ const b=game.board();
+ let s=0;
+
+ for(let r=0;r<8;r++){
+  for(let f=0;f<8;f++){
+   const p=b[r][f];
+   if(!p)continue;
+
+   const sign=p.color===game.turn()?1:-1;
+   let v=VALUES[p.type]||0;
+
+   const center=(7-(Math.abs(3.5-f)+Math.abs(3.5-r)))*4;
+
+   if('nbq'.includes(p.type))v+=center;
+   if(p.type==='p')v+=(p.color==='w'?6-r:r-1)*9;
+
+   s+=sign*v;
+  }
+ }
+
+ return s;
+}
+
+function checkTime(){
+ if((++nodes&127)===0&&Date.now()>deadline){
+  throw 'timeout';
+ }
+}
+
+function order(moves){
+ return moves.sort((a,b)=>
+  ((b.captured?1000+(VALUES[b.captured]||0):0)+(b.promotion?800:0))-
+  ((a.captured?1000+(VALUES[a.captured]||0):0)+(a.promotion?800:0))
+ );
+}
+
+function quiescence(alpha,beta,ply,q=0){
+ checkTime();
+
+ if(game.in_checkmate())return -100000+ply;
+ if(game.in_draw())return 0;
+
+ const check=game.in_check();
+ const stand=evaluate();
+
+ if(!check){
+  if(stand>=beta)return beta;
+  if(stand>alpha)alpha=stand;
+ }
+
+ if(q>=5&&!check)return alpha;
+
+ let moves=game.moves({verbose:true});
+
+ if(!check){
+  moves=moves.filter(m=>m.captured||m.promotion);
+ }
+
+ order(moves);
+
+ for(const m of moves){
+  game.move(m);
+  let score;
+
+  try{
+   score=-quiescence(-beta,-alpha,ply+1,q+1);
+  }finally{
+   game.undo();
+  }
+
+  if(score>=beta)return beta;
+  if(score>alpha)alpha=score;
+ }
+
+ return alpha;
+}
+
+function negamax(depth,alpha,beta,ply){
+ checkTime();
+
+ if(game.in_checkmate())return -100000+ply;
+ if(game.in_draw())return 0;
+ if(depth<=0)return quiescence(alpha,beta,ply);
+
+ const moves=order(game.moves({verbose:true}));
+ let best=-Infinity;
+
+ for(const m of moves){
+  game.move(m);
+  let score;
+
+  try{
+   score=-negamax(depth-1,-beta,-alpha,ply+1);
+  }finally{
+   game.undo();
+  }
+
+  if(score>best)best=score;
+  if(score>alpha)alpha=score;
+  if(alpha>=beta)break;
+ }
+
+ return best;
+}
+
+function searchRoot(depth){
+ const moves=order(game.moves({verbose:true}));
+ let best=null;
+ let alpha=-Infinity;
+
+ for(const m of moves){
+  checkTime();
+
+  game.move(m);
+  let score;
+
+  try{
+   score=-negamax(depth-1,-Infinity,-alpha,1);
+  }finally{
+   game.undo();
+  }
+
+  if(score>alpha){
+   alpha=score;
+   best=m;
+  }
+ }
+
+ return best;
+}
+
+function botPlay(){
+ if(gameOver||!game||game.game_over()){
+  botThinking=false;
+  return;
+ }
+
+ const legal=game.moves({verbose:true});
+
+ if(!legal.length){
+  botThinking=false;
+  return;
+ }
+
+ const settings=BOT[botDiff]||BOT.medium;
+ let best=legal[Math.floor(Math.random()*legal.length)];
+
+ if(botDiff==='easy'){
+  const captures=legal.filter(m=>m.captured);
+
+  if(captures.length&&Math.random()<.5){
+   best=captures[Math.floor(Math.random()*captures.length)];
+  }
+ }else{
+  deadline=Date.now()+settings.ms;
+  nodes=0;
+
+  for(let d=1;d<=settings.depth;d++){
+   try{
+    const candidate=searchRoot(d);
+    if(candidate)best=candidate;
+   }catch(e){
+    break;
+   }
+  }
+ }
+
+ botThinking=false;
+
+ if(!gameOver){
+  doMove(best.from,best.to,best.promotion);
+ }
+}
+
+/* RELÓGIO */
+
+function updateClocks(){
+ $('whiteClock').textContent=fmt(whiteTime);
+ $('blackClock').textContent=fmt(blackTime);
+
+ $('whiteClock').classList.toggle('low',whiteTime<30);
+ $('blackClock').classList.toggle('low',blackTime<30);
+
+ $('whiteBox').classList.toggle(
+  'active',!!game&&game.turn()==='w'&&!gameOver
+ );
+
+ $('blackBox').classList.toggle(
+  'active',!!game&&game.turn()==='b'&&!gameOver
+ );
 }
 
 function updateStatus(){
-  if(!game)return;
-  let msg='';
+ if(!game)return;
 
-  if(game.in_checkmate()){
-    msg=game.turn()==='w'?'Xeque-mate! Pretas vencem.':'Xeque-mate! Brancas vencem.';
-  }else if(game.in_draw()){
-    msg='Empate.';
-  }else if(game.in_check()){
-    msg=(game.turn()==='w'?'Brancas':'Pretas')+' em xeque!';
-  }else{
-    msg=game.turn()==='w'?'Vez das Brancas':'Vez das Pretas';
-    if(mode==='bot'&&game.turn()!==playerColor)msg+=' — Bot pensando...';
+ let msg='';
+
+ if(game.in_checkmate()){
+  msg='Xeque-mate!';
+ }else if(game.in_draw()){
+  msg='Empate.';
+ }else if(game.in_check()){
+  msg='Xeque! ';
+ }
+
+ if(!game.in_checkmate()&&!game.in_draw()){
+  msg+=(game.turn()==='w'?'Vez das Brancas':'Vez das Pretas');
+
+  if(mode==='bot'&&game.turn()!==playerColor){
+   msg+=' — Bot pensando...';
   }
-  $('status').textContent=msg;
+ }
+
+ $('status').textContent=msg;
 }
 
-function checkEnd(){
-  if(game.in_checkmate()){
-    stopClock();
-    gameOver=true;
-    const w=game.turn()==='w'?'b':'w';
-    showResult(w==='w'?'CHECK MATE DAS BRANCAS':'CHECK MATE DAS PRETAS','Xeque-mate!');
-    return true;
+function stopClock(){
+ if(timer)clearInterval(timer);
+ timer=null;
+}
+
+function startClock(){
+ stopClock();
+
+ timer=setInterval(()=>{
+  if(gameOver||!game)return;
+
+  if(game.turn()==='w'){
+   whiteTime=Math.max(0,whiteTime-1);
+   if(!whiteTime)endTime('b');
+  }else{
+   blackTime=Math.max(0,blackTime-1);
+   if(!blackTime)endTime('w');
   }
 
-  if(game.in_draw()){
-    stopClock();
-    gameOver=true;
-    let r='Partida empatada';
-    if(game.in_stalemate())r='Afogamento';
-    else if(game.in_threefold_repetition())r='Repetição tripla';
-    else if(game.insufficient_material())r='Material insuficiente';
-    showResult('PARTIDA EMPATADA',r);
-    return true;
-  }
-  return false;
+  updateClocks();
+ },1000);
 }
 
 function showResult(title,desc){
-  const el=$('resultTitle');
-  el.textContent=title;
-  el.className='result-title';
-  if(title.indexOf('BRANCAS')!==-1)el.classList.add('win-w');
-  else if(title.indexOf('PRETAS')!==-1)el.classList.add('win-b');
-  else el.classList.add('draw');
-  $('resultDesc').textContent=desc;
-  show('gameOver');
+ $('resultTitle').textContent=title;
+ $('resultDesc').textContent=desc;
+ show('gameOver');
 }
+
+function endTime(winner){
+ stopClock();
+ gameOver=true;
+ botThinking=false;
+
+ showResult(
+  winner==='w'?'VITÓRIA DAS BRANCAS':'VITÓRIA DAS PRETAS',
+  'Vitória no tempo.'
+ );
+}
+
+function checkEnd(){
+ if(game.in_checkmate()){
+  stopClock();
+  gameOver=true;
+  botThinking=false;
+
+  showResult(
+   game.turn()==='w'?'VITÓRIA DAS PRETAS':'VITÓRIA DAS BRANCAS',
+   'Xeque-mate!'
+  );
+
+  return true;
+ }
+
+ if(game.in_draw()){
+  stopClock();
+  gameOver=true;
+  botThinking=false;
+
+  let why='Empate';
+
+  if(game.in_stalemate())why='Afogamento';
+  else if(game.insufficient_material())why='Material insuficiente';
+  else if(game.in_threefold_repetition())why='Repetição tripla';
+
+  showResult('PARTIDA EMPATADA',why);
+  return true;
+ }
+
+ return false;
+}
+
+/* INICIAR PARTIDA */
+
+function startGame(m){
+ if(typeof Chess==='undefined'){
+  alert('A biblioteca de xadrez não carregou. Verifique a internet e recarregue.');
+  return;
+ }
+
+ stopClock();
+
+ mode=m;
+ game=new Chess();
+
+ whiteTime=TIME;
+ blackTime=TIME;
+
+ gameOver=false;
+ botThinking=false;
+
+ selected=null;
+ possibles=[];
+ lastMove=null;
+ pendingPromo=null;
+
+ if(mode==='bot'){
+  $('whiteName').textContent=
+   playerColor==='w'?'Você (Brancas)':'Bot ('+labelDiff(botDiff)+')';
+
+  $('blackName').textContent=
+   playerColor==='b'?'Você (Pretas)':'Bot ('+labelDiff(botDiff)+')';
+ }else{
+  playerColor='w';
+  $('whiteName').textContent='Brancas';
+  $('blackName').textContent='Pretas';
+ }
+
+ $('promoModal').classList.remove('show');
+
+ show('game');
+ buildBoard();
+ startClock();
+
+ if(mode==='bot'&&playerColor==='b'){
+  botThinking=true;
+  setTimeout(botPlay,350);
+ }
+}
+
+/* BOTÕES */
 
 function bind(){
-  function safe(id,fn){
-    const el=$(id);
-    if(el)el.onclick=fn;
-    else console.warn('Não encontrado:',id);
-  }
+ $('btnBot').onclick=()=>show('botMenu');
 
-  safe('btnBot',function(){hideErr('menuError');show('botMenu')});
-  safe('btnFriend',function(){startGame('friend')});
-  safe('btnStartBot',function(){startGame('bot')});
-  safe('btnBackMenu',function(){show('menu')});
+ $('btnFriend').onclick=()=>startGame('friend');
 
-  safe('btnResign',function(){
-    if(gameOver||!game)return;
-    if(!confirm('Desistir?'))return;
-    stopClock();
-    gameOver=true;
-    const winner=mode==='bot'?playerColor:(game.turn()==='w'?'b':'w');
-    showResult(winner==='w'?'CHECK MATE DAS BRANCAS':'CHECK MATE DAS PRETAS','Oponente venceu por desistência.');
-  });
+ $('btnStartBot').onclick=()=>startGame('bot');
 
-  safe('btnDraw',function(){
-    if(gameOver||!game)return;
-    if(mode==='bot'){
-      if(Math.random()<0.5){
-        stopClock();
-        gameOver=true;
-        showResult('PARTIDA EMPATADA','Empate por acordo.');
-      }else alert('O bot recusou.');
-    }else if(confirm('Aceitar empate?')){
-      stopClock();
-      gameOver=true;
-      showResult('PARTIDA EMPATADA','Empate por acordo.');
-    }
-  });
+ $('btnBackMenu').onclick=()=>show('menu');
 
-  safe('btnExit',function(){
-    if(!gameOver&&!confirm('Sair?'))return;
-    stopClock();
-    botThinking=false;
-    selected=null;
-    possibles=[];
-    show('menu');
-  });
+ document.querySelectorAll('[data-diff]').forEach(b=>{
+  b.onclick=()=>{
+   document.querySelectorAll('[data-diff]').forEach(x=>{
+    x.classList.remove('selected');
+   });
 
-  safe('btnRematch',function(){startGame(mode)});
-  safe('btnToMenu',function(){
-    stopClock();
-    botThinking=false;
-    show('menu');
-  });
-
-  document.querySelectorAll('.diff-btn[data-diff]').forEach(function(btn){
-    btn.onclick=function(){
-      document.querySelectorAll('.diff-btn[data-diff]').forEach(b=>b.classList.remove('selected'));
-      btn.classList.add('selected');
-      botDiff=btn.dataset.diff;
-    };
-  });
-
-  const cw=$('colorWhite'),cb=$('colorBlack');
-  if(cw)cw.onclick=function(){
-    cw.classList.add('selected');
-    if(cb)cb.classList.remove('selected');
-    playerColor='w';
+   b.classList.add('selected');
+   botDiff=b.dataset.diff;
   };
-  if(cb)cb.onclick=function(){
-    cb.classList.add('selected');
-    if(cw)cw.classList.remove('selected');
-    playerColor='b';
-  };
+ });
+
+ $('colorWhite').onclick=()=>{
+  playerColor='w';
+  $('colorWhite').classList.add('selected');
+  $('colorBlack').classList.remove('selected');
+ };
+
+ $('colorBlack').onclick=()=>{
+  playerColor='b';
+  $('colorBlack').classList.add('selected');
+  $('colorWhite').classList.remove('selected');
+ };
+
+ $('btnResign').onclick=()=>{
+  if(gameOver||!game)return;
+
+  stopClock();
+  gameOver=true;
+  botThinking=false;
+
+  $('promoModal').classList.remove('show');
+
+  const winner=mode==='bot'
+   ?playerColor
+   :(game.turn()==='w'?'b':'w');
+
+  showResult(
+   winner==='w'?'VITÓRIA DAS BRANCAS':'VITÓRIA DAS PRETAS',
+   'Oponente venceu por desistência.'
+  );
+
+  updateClocks();
+ };
+
+ $('btnDraw').onclick=()=>{
+  if(gameOver||!game)return;
+
+  stopClock();
+  gameOver=true;
+  botThinking=false;
+
+  $('promoModal').classList.remove('show');
+
+  showResult('PARTIDA EMPATADA','Empate por acordo.');
+  updateClocks();
+ };
+
+ $('btnExit').onclick=()=>{
+  stopClock();
+
+  botThinking=false;
+  gameOver=true;
+  selected=null;
+  possibles=[];
+  pendingPromo=null;
+
+  $('promoModal').classList.remove('show');
+
+  show('menu');
+ };
+
+ $('btnRematch').onclick=()=>startGame(mode);
+
+ $('btnToMenu').onclick=()=>{
+  stopClock();
+  botThinking=false;
+  show('menu');
+ };
 }
 
-document.addEventListener('DOMContentLoaded',function(){bind()});
+if(document.readyState==='loading'){
+ document.addEventListener('DOMContentLoaded',bind,{once:true});
+}else{
+ bind();
+}
 </script>
 </body>
 </html>
