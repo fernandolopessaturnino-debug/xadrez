@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -80,7 +79,8 @@ h1{
  display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);
  border:9px solid var(--border);border-radius:6px;
  margin:auto;box-shadow:0 16px 40px #0009;
- user-select:none
+ user-select:none;
+ touch-action:manipulation
 }
 .sq{
  display:flex;align-items:center;justify-content:center;
@@ -92,6 +92,14 @@ h1{
 .sq.possible{box-shadow:inset 0 0 0 4px #50c878b3}
 .sq.last{background:#ffff0060!important}
 .sq.check{background:#dc32328c!important}
+.sq.premove{box-shadow:inset 0 0 0 4px #a855f7!important}
+.sq.premove-selected{box-shadow:inset 0 0 0 4px #d8b4fe!important}
+
+/* Marcações do resultado */
+.sq.mate-loser{
+ background:#4b2e1b!important;
+ box-shadow:inset 0 0 0 3px #28170e!important;
+}
 .piece{
  font-family:"DejaVu Sans","Segoe UI Symbol",serif;
  font-weight:900;font-size:clamp(30px,7.5vw,54px);
@@ -100,6 +108,52 @@ h1{
 }
 .piece-white{color:#fffdf4;text-shadow:0 1px 2px #0008}
 .piece-black{color:#171717;text-shadow:0 1px 1px #fff2}
+
+/* Peça visual do lance antecipado */
+.premove-piece{
+ position:absolute;
+ z-index:3;
+ display:inline-block;
+ pointer-events:none;
+ filter:drop-shadow(0 0 5px #a855f7);
+ animation:premoveAppear .15s ease-out;
+}
+@keyframes premoveAppear{
+ from{transform:scale(.7);opacity:.3}
+ to{transform:scale(1.08);opacity:1}
+}
+
+/* Símbolos de xeque-mate e empate */
+.king-result-mark{
+ position:absolute;
+ z-index:5;
+ top:1px;
+ right:2px;
+ font-size:clamp(12px,2.8vw,19px);
+ font-weight:1000;
+ line-height:1;
+ color:#fff;
+ background:#17120ddd;
+ border:1px solid #f4d35e;
+ border-radius:5px;
+ padding:2px 4px;
+ text-shadow:0 1px 3px #000;
+ pointer-events:none;
+}
+.king-result-mark.crown{
+ font-size:clamp(17px,4vw,25px);
+ background:transparent;
+ border:0;
+ padding:0;
+ top:0;
+ right:0;
+}
+.king-result-mark.draw-mark{
+ font-size:clamp(10px,2.5vw,16px);
+ color:#fff;
+ background:#242424eF;
+}
+
 .coord{
  position:absolute;font-size:.58rem;
  font-weight:800;opacity:.55;pointer-events:none
@@ -130,11 +184,49 @@ h1{
 }
 .result-title{font-size:1.6rem;font-weight:900;margin-bottom:10px}
 .error{color:#ff7777;margin:10px}
+
+/* Menu pequeno sobre o tabuleiro */
+.result-overlay{
+ display:none;
+ position:fixed;
+ inset:0;
+ z-index:20;
+ align-items:center;
+ justify-content:center;
+ padding:16px;
+ background:#0009;
+}
+.result-overlay.show{display:flex}
+.result-card{
+ width:min(92vw,370px);
+ background:#242424;
+ border:2px solid #a88753;
+ border-radius:17px;
+ padding:23px 18px;
+ text-align:center;
+ box-shadow:0 15px 55px #000c;
+ animation:resultAppear .25s ease-out;
+}
+@keyframes resultAppear{
+ from{opacity:0;transform:scale(.88)}
+ to{opacity:1;transform:scale(1)}
+}
+.result-card .result-title{margin-bottom:8px}
+.result-card p{
+ color:#ccc;
+ margin-bottom:14px;
+}
+.result-card .btn{
+ display:block;
+ width:100%;
+ margin:8px 0;
+}
 @media(max-width:420px){
  body{padding:10px}
  .card{padding:18px}
  .player-box{min-width:135px;padding:8px}
  .clock{font-size:1.25rem}
+ .result-card{padding:19px 15px}
 }
 </style>
 </head>
@@ -203,6 +295,17 @@ h1{
  </div>
 </section>
 
+<!-- Menu de resultado sem esconder o tabuleiro -->
+<div class="result-overlay" id="resultOverlay">
+ <div class="result-card">
+  <div id="overlayTitle" class="result-title">XEQUE-MATE!</div>
+  <p id="overlayDesc"></p>
+  <button class="btn" id="btnAnotherBot">🤖 Jogar contra outro bot</button>
+  <button class="btn" id="btnOverlayRematch">🔄 Jogar de novo</button>
+  <button class="btn secondary" id="btnOverlayBack">Voltar</button>
+ </div>
+</div>
+
 <div class="modal" id="promoModal">
  <div class="modal-box">
   <h3>Promover peão</h3>
@@ -242,6 +345,14 @@ let possibles=[];
 let lastMove=null;
 let pendingPromo=null;
 let botThinking=false;
+let premove=null;
+let premoveSelected=null;
+let premoveMoves=[];
+let botWorker=null;
+let botRequestId=0;
+
+let resultMarks=null;
+let resultTimer=null;
 
 function show(id){
  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
@@ -274,11 +385,26 @@ function findKing(color){
  return null;
 }
 
+function addKingMark(square,text,className){
+ if(!square)return;
+
+ const cell=document.querySelector(`[data-sq="${square}"]`);
+ if(!cell)return;
+
+ const mark=document.createElement('span');
+ mark.className='king-result-mark '+className;
+ mark.textContent=text;
+ cell.appendChild(mark);
+}
+
 function render(){
  if(!game)return;
 
  document.querySelectorAll('.sq').forEach(sq=>{
-  sq.classList.remove('selected','possible','last','check');
+  sq.classList.remove(
+   'selected','possible','last','check',
+   'premove','premove-selected','mate-loser'
+  );
 
   [...sq.children].forEach(n=>{
    if(!n.classList.contains('coord'))n.remove();
@@ -312,6 +438,65 @@ function render(){
   possibles.forEach(m=>{
    document.querySelector(`[data-sq="${m.to}"]`)?.classList.add('possible');
   });
+ }
+
+ // Mostra o lance antecipado e a peça na casa de destino.
+ if(premove){
+  const source=document.querySelector(`[data-sq="${premove.from}"]`);
+  const destination=document.querySelector(`[data-sq="${premove.to}"]`);
+  const movingPiece=game.get(premove.from);
+
+  if(source){
+   source.classList.add('premove-selected');
+
+   const original=source.querySelector('.piece');
+   if(original)original.style.visibility='hidden';
+  }
+
+  if(destination){
+   destination.classList.add('premove');
+
+   if(movingPiece){
+    const visualPiece=document.createElement('span');
+    visualPiece.className='piece premove-piece '+(
+     movingPiece.color==='w'?'piece-white':'piece-black'
+    );
+    visualPiece.textContent=
+     GLYPHS[movingPiece.color+movingPiece.type.toUpperCase()]||'?';
+
+    destination.appendChild(visualPiece);
+   }
+  }
+ }
+
+ if(premoveSelected){
+  document.querySelector(`[data-sq="${premoveSelected}"]`)?.classList.add('premove-selected');
+
+  premoveMoves.forEach(m=>{
+   document.querySelector(`[data-sq="${m.to}"]`)?.classList.add('premove');
+  });
+ }
+
+ // Marcações finais dos reis.
+ if(resultMarks){
+  if(resultMarks.type==='mate'){
+   const loserKing=findKing(resultMarks.loser);
+   const winnerKing=findKing(resultMarks.winner);
+
+   if(loserKing){
+    document.querySelector(`[data-sq="${loserKing}"]`)?.classList.add('mate-loser');
+    addKingMark(loserKing,'#','');
+   }
+
+   if(winnerKing){
+    addKingMark(winnerKing,'👑','crown');
+   }
+  }
+
+  if(resultMarks.type==='draw'){
+   addKingMark(findKing('w'),'0-0','draw-mark');
+   addKingMark(findKing('b'),'0-0','draw-mark');
+  }
  }
 
  updateStatus();
@@ -359,34 +544,23 @@ function buildBoard(){
 }
 
 function onSquareClick(e){
- if(gameOver||botThinking||!game)return;
- if(mode==='bot'&&game.turn()!==playerColor)return;
-
+ if(gameOver||!game)return;
  const target=e.currentTarget.dataset.sq;
- const p=game.get(target);
 
- if(selected){
-  const targetMoves=possibles.filter(x=>x.to===target);
-
-  if(targetMoves.length){
-   doMove(selected,target);
-   return;
-  }
-
-  if(p&&p.color===game.turn()){
-   selectSquare(target);
-   return;
-  }
-
-  selected=null;
-  possibles=[];
-  render();
+ if(mode==='bot'&&game.turn()!==playerColor){
+  handlePremoveClick(target);
   return;
  }
+ if(botThinking)return;
 
- if(p&&p.color===game.turn()){
-  selectSquare(target);
+ const p=game.get(target);
+ if(selected){
+  const targetMoves=possibles.filter(x=>x.to===target);
+  if(targetMoves.length){doMove(selected,target);return;}
+  if(p&&p.color===game.turn()){selectSquare(target);return;}
+  selected=null;possibles=[];render();return;
  }
+ if(p&&p.color===game.turn())selectSquare(target);
 }
 
 function selectSquare(sq){
@@ -395,42 +569,129 @@ function selectSquare(sq){
  render();
 }
 
+function clearPremove(){
+ premove=null;
+ premoveSelected=null;
+ premoveMoves=[];
+}
+
+function cancelPremove(){
+ if(!premove&&!premoveSelected)return;
+
+ clearPremove();
+ render();
+}
+
+function selectPremoveSquare(sq){
+ const piece=game.get(sq);
+ if(!piece||piece.color!==playerColor){
+  premoveSelected=null;
+  premoveMoves=[];
+  render();
+  return;
+ }
+
+ const parts=game.fen().split(' ');
+ parts[1]=playerColor;
+ parts[3]='-';
+ const preview=new Chess(parts.join(' '));
+
+ premoveSelected=sq;
+ premoveMoves=preview.moves({square:sq,verbose:true});
+ render();
+}
+
+function handlePremoveClick(target){
+ const piece=game.get(target);
+
+ if(premoveSelected){
+  const chosen=premoveMoves.find(m=>m.to===target);
+
+  if(chosen){
+   premove={from:premoveSelected,to:target};
+   premoveSelected=null;
+   premoveMoves=[];
+   render();
+   return;
+  }
+
+  if(piece&&piece.color===playerColor){
+   selectPremoveSquare(target);
+   return;
+  }
+
+  premoveSelected=null;
+  premoveMoves=[];
+  render();
+  return;
+ }
+
+ if(piece&&piece.color===playerColor){
+  selectPremoveSquare(target);
+  return;
+ }
+
+ if(premove){
+  clearPremove();
+  render();
+ }
+}
+
+function executePremove(){
+ if(!premove||gameOver||!game||mode!=='bot'||game.turn()!==playerColor)return;
+
+ const move=premove;
+ clearPremove();
+
+ const legal=game.moves({verbose:true}).find(m=>
+  m.from===move.from&&m.to===move.to
+ );
+
+ if(legal){
+  doMove(legal.from,legal.to);
+ }else{
+  render();
+ }
+}
+
 /* MOVIMENTOS E PROMOÇÃO */
 
 function doMove(from,to,promotion){
  const piece=game.get(from);
 
- if(
-  piece?.type==='p'&&
+ if(piece?.type==='p'&&
   ((piece.color==='w'&&to[1]==='8')||
-   (piece.color==='b'&&to[1]==='1'))&&
-  !promotion
- ){
+   (piece.color==='b'&&to[1]==='1'))&&!promotion){
   pendingPromo={from,to};
   openPromotion(piece.color);
   return;
  }
 
- const move=game.move({
-  from,
-  to,
-  promotion:promotion||undefined
- });
-
+ const move=game.move({from,to,promotion:promotion||undefined});
  if(!move)return;
 
  lastMove={from,to};
  selected=null;
  possibles=[];
 
+ if(mode==='bot'&&game.turn()===playerColor){
+  premoveSelected=null;
+  premoveMoves=[];
+ }
+
  render();
 
  if(checkEnd())return;
 
+ if(mode==='bot'&&game.turn()===playerColor&&premove){
+  setTimeout(executePremove,80);
+  return;
+ }
+
  if(mode==='bot'&&game.turn()!==playerColor){
   botThinking=true;
   updateStatus();
-  setTimeout(botPlay,250);
+  setTimeout(botPlay,120);
  }
 }
 
@@ -468,7 +729,7 @@ function openPromotion(color){
  $('promoModal').classList.add('show');
 }
 
-/* BOT */
+/* BOT EM WEB WORKER */
 
 const BOT={
  easy:{depth:1,ms:180},
@@ -477,21 +738,29 @@ const BOT={
  impossible:{depth:5,ms:2400}
 };
 
-let deadline=0;
-let nodes=0;
+function createBotWorker(){
+ if(botWorker)return botWorker;
 
-function evaluate(){
- const b=game.board();
- let s=0;
+ if(!window.Worker||!window.Blob||!window.URL?.createObjectURL){
+  throw new Error('Este navegador não permite executar o bot em segundo plano.');
+ }
 
- for(let r=0;r<8;r++){
-  for(let f=0;f<8;f++){
+ const workerSource=`
+ importScripts('https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js');
+
+ const VALUES={p:100,n:320,b:335,r:500,q:900,k:20000};
+ let game,deadline,nodes;
+
+ function evaluate(){
+  const b=game.board();
+  let s=0;
+
+  for(let r=0;r<8;r++)for(let f=0;f<8;f++){
    const p=b[r][f];
    if(!p)continue;
 
    const sign=p.color===game.turn()?1:-1;
    let v=VALUES[p.type]||0;
-
    const center=(7-(Math.abs(3.5-f)+Math.abs(3.5-r)))*4;
 
    if('nbq'.includes(p.type))v+=center;
@@ -499,117 +768,185 @@ function evaluate(){
 
    s+=sign*v;
   }
+
+  return s;
  }
 
- return s;
-}
-
-function checkTime(){
- if((++nodes&127)===0&&Date.now()>deadline){
-  throw 'timeout';
- }
-}
-
-function order(moves){
- return moves.sort((a,b)=>
-  ((b.captured?1000+(VALUES[b.captured]||0):0)+(b.promotion?800:0))-
-  ((a.captured?1000+(VALUES[a.captured]||0):0)+(a.promotion?800:0))
- );
-}
-
-function quiescence(alpha,beta,ply,q=0){
- checkTime();
-
- if(game.in_checkmate())return -100000+ply;
- if(game.in_draw())return 0;
-
- const check=game.in_check();
- const stand=evaluate();
-
- if(!check){
-  if(stand>=beta)return beta;
-  if(stand>alpha)alpha=stand;
+ function checkTime(){
+  if((++nodes&127)===0&&Date.now()>deadline)throw 'timeout';
  }
 
- if(q>=5&&!check)return alpha;
-
- let moves=game.moves({verbose:true});
-
- if(!check){
-  moves=moves.filter(m=>m.captured||m.promotion);
+ function order(moves){
+  return moves.sort((a,b)=>
+   ((b.captured?1000+(VALUES[b.captured]||0):0)+(b.promotion?800:0))-
+   ((a.captured?1000+(VALUES[a.captured]||0):0)+(a.promotion?800:0))
+  );
  }
 
- order(moves);
-
- for(const m of moves){
-  game.move(m);
-  let score;
-
-  try{
-   score=-quiescence(-beta,-alpha,ply+1,q+1);
-  }finally{
-   game.undo();
-  }
-
-  if(score>=beta)return beta;
-  if(score>alpha)alpha=score;
- }
-
- return alpha;
-}
-
-function negamax(depth,alpha,beta,ply){
- checkTime();
-
- if(game.in_checkmate())return -100000+ply;
- if(game.in_draw())return 0;
- if(depth<=0)return quiescence(alpha,beta,ply);
-
- const moves=order(game.moves({verbose:true}));
- let best=-Infinity;
-
- for(const m of moves){
-  game.move(m);
-  let score;
-
-  try{
-   score=-negamax(depth-1,-beta,-alpha,ply+1);
-  }finally{
-   game.undo();
-  }
-
-  if(score>best)best=score;
-  if(score>alpha)alpha=score;
-  if(alpha>=beta)break;
- }
-
- return best;
-}
-
-function searchRoot(depth){
- const moves=order(game.moves({verbose:true}));
- let best=null;
- let alpha=-Infinity;
-
- for(const m of moves){
+ function quiescence(alpha,beta,ply,q=0){
   checkTime();
 
-  game.move(m);
-  let score;
+  if(game.in_checkmate())return -100000+ply;
+  if(game.in_draw())return 0;
 
-  try{
-   score=-negamax(depth-1,-Infinity,-alpha,1);
-  }finally{
-   game.undo();
+  const check=game.in_check();
+  const stand=evaluate();
+
+  if(!check){
+   if(stand>=beta)return beta;
+   if(stand>alpha)alpha=stand;
   }
 
-  if(score>alpha){
-   alpha=score;
-   best=m;
+  if(q>=5&&!check)return alpha;
+
+  let moves=game.moves({verbose:true});
+  if(!check)moves=moves.filter(m=>m.captured||m.promotion);
+  order(moves);
+
+  for(const m of moves){
+   game.move(m);
+   let score;
+
+   try{
+    score=-quiescence(-beta,-alpha,ply+1,q+1);
+   }finally{
+    game.undo();
+   }
+
+   if(score>=beta)return beta;
+   if(score>alpha)alpha=score;
   }
+
+  return alpha;
  }
 
- return best;
+ function negamax(depth,alpha,beta,ply){
+  checkTime();
+
+  if(game.in_checkmate())return -100000+ply;
+  if(game.in_draw())return 0;
+  if(depth<=0)return quiescence(alpha,beta,ply);
+
+  const moves=order(game.moves({verbose:true}));
+  let best=-Infinity;
+
+  for(const m of moves){
+   game.move(m);
+   let score;
+
+   try{
+    score=-negamax(depth-1,-beta,-alpha,ply+1);
+   }finally{
+    game.undo();
+   }
+
+   if(score>best)best=score;
+   if(score>alpha)alpha=score;
+   if(alpha>=beta)break;
+  }
+
+  return best;
+ }
+
+ function searchRoot(depth){
+  const moves=order(game.moves({verbose:true}));
+  let best=null;
+  let alpha=-Infinity;
+
+  for(const m of moves){
+   checkTime();
+   game.move(m);
+   let score;
+
+   try{
+    score=-negamax(depth-1,-Infinity,-alpha,1);
+   }finally{
+    game.undo();
+   }
+
+   if(score>alpha){
+    alpha=score;
+    best=m;
+   }
+  }
+
+  return best;
+ }
+
+ onmessage=e=>{
+  const {fen,settings,id}=e.data;
+
+  try{
+   game=new Chess(fen);
+   const legal=game.moves({verbose:true});
+
+   if(!legal.length){
+    postMessage({id,error:'Sem lances legais.'});
+    return;
+   }
+
+   let best=legal[Math.floor(Math.random()*legal.length)];
+
+   if(settings.depth>1){
+    deadline=Date.now()+settings.ms;
+    nodes=0;
+
+    for(let d=1;d<=settings.depth;d++){
+     try{
+      const candidate=searchRoot(d);
+      if(candidate)best=candidate;
+     }catch(err){
+      break;
+     }
+    }
+   }
+
+   postMessage({
+    id,
+    move:{
+     from:best.from,
+     to:best.to,
+     promotion:best.promotion||null
+    }
+   });
+  }catch(err){
+   postMessage({id,error:String(err)});
+  }
+ };
+ `;
+
+ const blob=new Blob([workerSource],{type:'text/javascript'});
+ const url=URL.createObjectURL(blob);
+
+ botWorker=new Worker(url);
+ URL.revokeObjectURL(url);
+
+ botWorker.onmessage=e=>{
+  const data=e.data||{};
+
+  if(data.id!==botRequestId)return;
+
+  if(gameOver||!game||mode!=='bot'||game.turn()===playerColor){
+   botThinking=false;
+   return;
+  }
+
+  botThinking=false;
+
+  if(data.move){
+   doMove(data.move.from,data.move.to,data.move.promotion||undefined);
+  }else{
+   updateStatus();
+   console.error('Bot:',data.error||'Falha ao calcular lance');
+  }
+ };
+
+ botWorker.onerror=()=>{
+  botThinking=false;
+  $('status').textContent='Erro ao iniciar o bot. Recarregue a página.';
+ };
+
+ return botWorker;
 }
 
 function botPlay(){
@@ -618,40 +955,21 @@ function botPlay(){
   return;
  }
 
- const legal=game.moves({verbose:true});
+ try{
+  const worker=createBotWorker();
+  botThinking=true;
+  updateStatus();
 
- if(!legal.length){
+  const id=++botRequestId;
+
+  worker.postMessage({
+   fen:game.fen(),
+   settings:BOT[botDiff]||BOT.medium,
+   id
+  });
+ }catch(err){
   botThinking=false;
-  return;
- }
-
- const settings=BOT[botDiff]||BOT.medium;
- let best=legal[Math.floor(Math.random()*legal.length)];
-
- if(botDiff==='easy'){
-  const captures=legal.filter(m=>m.captured);
-
-  if(captures.length&&Math.random()<.5){
-   best=captures[Math.floor(Math.random()*captures.length)];
-  }
- }else{
-  deadline=Date.now()+settings.ms;
-  nodes=0;
-
-  for(let d=1;d<=settings.depth;d++){
-   try{
-    const candidate=searchRoot(d);
-    if(candidate)best=candidate;
-   }catch(e){
-    break;
-   }
-  }
- }
-
- botThinking=false;
-
- if(!gameOver){
-  doMove(best.from,best.to,best.promotion);
+  $('status').textContent=err.message||'Não foi possível iniciar o bot.';
  }
 }
 
@@ -690,7 +1008,11 @@ function updateStatus(){
   msg+=(game.turn()==='w'?'Vez das Brancas':'Vez das Pretas');
 
   if(mode==='bot'&&game.turn()!==playerColor){
-   msg+=' — Bot pensando...';
+   msg+=' — Bot pensando; você pode adiantar um lance';
+  }
+
+  if(mode==='bot'&&premove){
+   msg='Lance antecipado: '+premove.from+' → '+premove.to;
   }
  }
 
@@ -726,10 +1048,36 @@ function showResult(title,desc){
  show('gameOver');
 }
 
+function showOverlayResult(title,desc,delay=0){
+ clearTimeout(resultTimer);
+
+ $('overlayTitle').textContent=title;
+ $('overlayDesc').textContent=desc;
+
+ $('btnAnotherBot').style.display=mode==='bot'?'block':'none';
+
+ const open=()=>{
+  if(!gameOver)return;
+  $('resultOverlay').classList.add('show');
+ };
+
+ if(delay>0){
+  resultTimer=setTimeout(open,delay);
+ }else{
+  open();
+ }
+}
+
+function closeResultOverlay(){
+ clearTimeout(resultTimer);
+ $('resultOverlay').classList.remove('show');
+}
+
 function endTime(winner){
  stopClock();
  gameOver=true;
  botThinking=false;
+ clearPremove();
 
  showResult(
   winner==='w'?'VITÓRIA DAS BRANCAS':'VITÓRIA DAS PRETAS',
@@ -737,32 +1085,55 @@ function endTime(winner){
  );
 }
 
+function finishDraw(reason){
+ stopClock();
+ gameOver=true;
+ botThinking=false;
+ clearPremove();
+ resultMarks={type:'draw'};
+
+ render();
+ updateClocks();
+
+ showOverlayResult('PARTIDA EMPATADA',reason);
+}
+
 function checkEnd(){
  if(game.in_checkmate()){
   stopClock();
   gameOver=true;
   botThinking=false;
+  clearPremove();
 
-  showResult(
-   game.turn()==='w'?'VITÓRIA DAS PRETAS':'VITÓRIA DAS BRANCAS',
-   'Xeque-mate!'
+  const loser=game.turn();
+  const winner=loser==='w'?'b':'w';
+
+  resultMarks={
+   type:'mate',
+   loser,
+   winner
+  };
+
+  render();
+  updateClocks();
+
+  showOverlayResult(
+   '♚ XEQUE-MATE!',
+   winner==='w'?'As Brancas venceram!':'As Pretas venceram!',
+   3000
   );
 
   return true;
  }
 
  if(game.in_draw()){
-  stopClock();
-  gameOver=true;
-  botThinking=false;
-
   let why='Empate';
 
   if(game.in_stalemate())why='Afogamento';
   else if(game.insufficient_material())why='Material insuficiente';
   else if(game.in_threefold_repetition())why='Repetição tripla';
 
-  showResult('PARTIDA EMPATADA',why);
+  finishDraw(why);
   return true;
  }
 
@@ -778,6 +1149,9 @@ function startGame(m){
  }
 
  stopClock();
+ closeResultOverlay();
+ clearTimeout(resultTimer);
+ botRequestId++;
 
  mode=m;
  game=new Chess();
@@ -787,7 +1161,9 @@ function startGame(m){
 
  gameOver=false;
  botThinking=false;
+ clearPremove();
 
+ resultMarks=null;
  selected=null;
  possibles=[];
  lastMove=null;
@@ -821,11 +1197,8 @@ function startGame(m){
 
 function bind(){
  $('btnBot').onclick=()=>show('botMenu');
-
  $('btnFriend').onclick=()=>startGame('friend');
-
  $('btnStartBot').onclick=()=>startGame('bot');
-
  $('btnBackMenu').onclick=()=>show('menu');
 
  document.querySelectorAll('[data-diff]').forEach(b=>{
@@ -857,6 +1230,7 @@ function bind(){
   stopClock();
   gameOver=true;
   botThinking=false;
+  clearPremove();
 
   $('promoModal').classList.remove('show');
 
@@ -875,27 +1249,26 @@ function bind(){
  $('btnDraw').onclick=()=>{
   if(gameOver||!game)return;
 
-  stopClock();
-  gameOver=true;
-  botThinking=false;
-
   $('promoModal').classList.remove('show');
-
-  showResult('PARTIDA EMPATADA','Empate por acordo.');
-  updateClocks();
+  finishDraw('Empate por acordo.');
  };
 
  $('btnExit').onclick=()=>{
   stopClock();
+  botRequestId++;
+
+  closeResultOverlay();
+  clearTimeout(resultTimer);
 
   botThinking=false;
   gameOver=true;
+  clearPremove();
   selected=null;
   possibles=[];
   pendingPromo=null;
+  resultMarks=null;
 
   $('promoModal').classList.remove('show');
-
   show('menu');
  };
 
@@ -906,6 +1279,31 @@ function bind(){
   botThinking=false;
   show('menu');
  };
+
+ // Opções do menu de resultado.
+ $('btnAnotherBot').onclick=()=>{
+  closeResultOverlay();
+  stopClock();
+  botThinking=false;
+  show('botMenu');
+ };
+
+ $('btnOverlayRematch').onclick=()=>{
+  startGame(mode);
+ };
+
+ $('btnOverlayBack').onclick=()=>{
+  closeResultOverlay();
+  stopClock();
+  botThinking=false;
+  show('menu');
+ };
+
+ // BOTÃO DIREITO: cancela o premove ou a seleção antecipada.
+ $('board').addEventListener('contextmenu',e=>{
+  e.preventDefault();
+  cancelPremove();
+ });
 }
 
 if(document.readyState==='loading'){
