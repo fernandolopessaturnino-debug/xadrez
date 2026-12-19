@@ -1,8 +1,10 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="color-scheme" content="light">
 <title>Xadrez 10 Minutos</title>
 <style>
 :root {
@@ -11,14 +13,19 @@
   --border:#5d3a1a;
   --green:#2d6a4f;
   --panel:#242424;
+  color-scheme:light;
 }
 *{box-sizing:border-box;margin:0;padding:0}
+html{
+ -webkit-text-size-adjust:100%;
+}
 body{
  font-family:system-ui,sans-serif;
  background:linear-gradient(145deg,#101010,#242424);
  color:#fff;min-height:100vh;
  display:flex;flex-direction:column;
- align-items:center;padding:18px
+ align-items:center;padding:18px;
+ overflow-x:hidden;
 }
 h1{
  font-size:1.9rem;margin:5px 0;
@@ -74,20 +81,39 @@ h1{
  text-align:center;color:#f4d35e;
  margin:10px 0;min-height:24px
 }
+
+/* TABULEIRO RESPONSIVO */
 #board{
- width:min(92vw,540px);aspect-ratio:1;
- display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);
- border:9px solid var(--border);border-radius:6px;
- margin:auto;box-shadow:0 16px 40px #0009;
+ width:min(92vw,540px);
+ max-width:calc(100vw - 20px);
+ aspect-ratio:1;
+ display:grid;
+ grid-template-columns:repeat(8,minmax(0,1fr));
+ grid-template-rows:repeat(8,minmax(0,1fr));
+ border:clamp(4px,1.6vw,9px) solid var(--border);
+ border-radius:6px;
+ margin:auto;
+ box-shadow:0 16px 40px #0009;
  user-select:none;
- touch-action:manipulation
+ -webkit-user-select:none;
+ touch-action:manipulation;
+ overflow:hidden;
+ background:var(--border);
 }
+
 .sq{
  display:flex;align-items:center;justify-content:center;
- position:relative;cursor:pointer;line-height:1
+ position:relative;cursor:pointer;line-height:1;
+ min-width:0;min-height:0;
+ forced-color-adjust:none;
+ -webkit-tap-highlight-color:transparent;
 }
-.sq.light{background:var(--light)}
-.sq.dark{background:var(--dark)}
+.sq.light{
+ background-color:#e8c992!important;
+}
+.sq.dark{
+ background-color:#b58863!important;
+}
 .sq.selected{box-shadow:inset 0 0 0 4px gold}
 .sq.possible{box-shadow:inset 0 0 0 4px #50c878b3}
 .sq.last{background:#ffff0060!important}
@@ -100,14 +126,28 @@ h1{
  background:#4b2e1b!important;
  box-shadow:inset 0 0 0 3px #28170e!important;
 }
+
+/* PEÇAS */
 .piece{
- font-family:"DejaVu Sans","Segoe UI Symbol",serif;
- font-weight:900;font-size:clamp(30px,7.5vw,54px);
- line-height:1;transform:scale(1.08);
- pointer-events:none;display:inline-block
+ font-family:"Noto Sans Symbols 2","DejaVu Sans","Segoe UI Symbol",serif;
+ font-weight:900;
+ font-size:clamp(25px,7.5vw,54px);
+ line-height:1;
+ transform:scale(1.08);
+ pointer-events:none;
+ display:inline-block;
+ font-variant-emoji:text;
+ forced-color-adjust:none;
+ -webkit-font-smoothing:antialiased;
 }
-.piece-white{color:#fffdf4;text-shadow:0 1px 2px #0008}
-.piece-black{color:#171717;text-shadow:0 1px 1px #fff2}
+.piece-white{
+ color:#fffdf4!important;
+ text-shadow:0 1px 2px #0008;
+}
+.piece-black{
+ color:#171717!important;
+ text-shadow:0 1px 1px #fff2;
+}
 
 /* Peça visual do lance antecipado */
 .premove-piece{
@@ -151,7 +191,7 @@ h1{
 .king-result-mark.draw-mark{
  font-size:clamp(10px,2.5vw,16px);
  color:#fff;
- background:#242424eF;
+ background:#242424ef;
 }
 
 .coord{
@@ -160,8 +200,8 @@ h1{
 }
 .coord.f{bottom:2px;right:3px}
 .coord.r{top:2px;left:3px}
-.sq.light .coord{color:var(--dark)}
-.sq.dark .coord{color:var(--light)}
+.sq.light .coord{color:#b58863}
+.sq.dark .coord{color:#e8c992}
 .controls{
  display:flex;flex-wrap:wrap;
  justify-content:center;gap:8px;margin-top:14px
@@ -221,12 +261,17 @@ h1{
  width:100%;
  margin:8px 0;
 }
+
 @media(max-width:420px){
  body{padding:10px}
+ h1{font-size:1.55rem}
+ .subtitle{font-size:.85rem;margin-bottom:14px}
  .card{padding:18px}
  .player-box{min-width:135px;padding:8px}
  .clock{font-size:1.25rem}
  .result-card{padding:19px 15px}
+ #board{width:min(94vw,540px)}
+ .piece{font-size:clamp(23px,8vw,38px)}
 }
 </style>
 </head>
@@ -295,7 +340,6 @@ h1{
  </div>
 </section>
 
-<!-- Menu de resultado sem esconder o tabuleiro -->
 <div class="result-overlay" id="resultOverlay">
  <div class="result-card">
   <div id="overlayTitle" class="result-title">XEQUE-MATE!</div>
@@ -325,6 +369,8 @@ const GLYPHS={
  wK:'♚',wQ:'♛',wR:'♜',wB:'♝',wN:'♞',wP:'♟',
  bK:'♚',bQ:'♛',bR:'♜',bB:'♝',bN:'♞',bP:'♟'
 };
+
+const TEXT_VARIATION='\uFE0E';
 
 const VALUES={
  p:100,n:320,b:335,r:500,q:900,k:20000
@@ -415,7 +461,7 @@ function render(){
   if(p){
    const sp=document.createElement('span');
    sp.className='piece '+(p.color==='w'?'piece-white':'piece-black');
-   sp.textContent=GLYPHS[p.color+p.type.toUpperCase()]||'?';
+   sp.textContent=(GLYPHS[p.color+p.type.toUpperCase()]||'?')+TEXT_VARIATION;
    sq.appendChild(sp);
   }
  });
@@ -440,7 +486,6 @@ function render(){
   });
  }
 
- // Mostra o lance antecipado e a peça na casa de destino.
  if(premove){
   const source=document.querySelector(`[data-sq="${premove.from}"]`);
   const destination=document.querySelector(`[data-sq="${premove.to}"]`);
@@ -462,7 +507,7 @@ function render(){
      movingPiece.color==='w'?'piece-white':'piece-black'
     );
     visualPiece.textContent=
-     GLYPHS[movingPiece.color+movingPiece.type.toUpperCase()]||'?';
+     (GLYPHS[movingPiece.color+movingPiece.type.toUpperCase()]||'?')+TEXT_VARIATION;
 
     destination.appendChild(visualPiece);
    }
@@ -477,7 +522,6 @@ function render(){
   });
  }
 
- // Marcações finais dos reis.
  if(resultMarks){
   if(resultMarks.type==='mate'){
    const loserKing=findKing(resultMarks.loser);
@@ -709,7 +753,7 @@ function openPromotion(color){
  options.forEach(o=>{
   const b=document.createElement('button');
   b.className='promo-btn';
-  b.textContent=o.s;
+  b.textContent=o.s+TEXT_VARIATION;
   b.style.color=color==='w'?'#fffdf4':'#171717';
 
   b.onclick=()=>{
@@ -1280,7 +1324,6 @@ function bind(){
   show('menu');
  };
 
- // Opções do menu de resultado.
  $('btnAnotherBot').onclick=()=>{
   closeResultOverlay();
   stopClock();
@@ -1299,7 +1342,6 @@ function bind(){
   show('menu');
  };
 
- // BOTÃO DIREITO: cancela o premove ou a seleção antecipada.
  $('board').addEventListener('contextmenu',e=>{
   e.preventDefault();
   cancelPremove();
